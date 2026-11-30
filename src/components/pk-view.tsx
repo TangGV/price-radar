@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
 
-import { FreshnessBadge, SampleMark } from "@/components/marks";
+import { DataMark, FreshnessBadge } from "@/components/marks";
 import { Money } from "@/components/money";
 import { PageIntro, Shell } from "@/components/page-intro";
 import { EmptyBlock, ErrorBlock } from "@/components/states";
@@ -207,7 +207,7 @@ export function PkView() {
                   <td key={item.id} className="px-4 py-3">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <FreshnessBadge freshness={item.freshness} compact />
-                      <SampleMark />
+                      <DataMark sample={item.sample} provenance={item.provenance} />
                     </div>
                   </td>
                 ))}

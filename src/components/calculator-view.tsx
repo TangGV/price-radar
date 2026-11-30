@@ -3,7 +3,7 @@
 import { AlertTriangleIcon, CalculatorIcon, CpuIcon, LayersIcon, SparklesIcon, TrendingDownIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 
-import { FilterChip, SampleMark, SectionNotice } from "@/components/marks";
+import { DataMark, FilterChip, SectionNotice } from "@/components/marks";
 import { Money } from "@/components/money";
 import { PageIntro, Shell } from "@/components/page-intro";
 import { useCurrency } from "@/components/providers";
@@ -28,7 +28,7 @@ export function CalculatorView() {
   const { currency, fx } = useCurrency();
   const models = useApi<Page<OfficialModel>>("/api/v1/official-api?pageSize=50");
   const plans = useApi<Page<CodingPlan>>("/api/v1/official-api?view=plans&pageSize=50");
-  const relays = useApi<Page<RelayQuote>>("/api/v1/relays?includeStale=1&pageSize=50");
+  const relays = useApi<Page<RelayQuote>>("/api/v1/relays?includeStale=1&pageSize=100&kind=blended_ratio");
   const mode = sp.get("mode") === "plan" ? "plan" : "token";
   const modelId = sp.get("model") ?? "om-sonnet";
   const relayId = sp.get("relay") ?? "";
@@ -45,7 +45,7 @@ export function CalculatorView() {
   }, [inputTokens, outputTokens, hit, calls, modelId, relayId, mode, set]);
 
   const model = models.data?.items.find((item) => item.id === modelId) ?? models.data?.items[0];
-  const related = relays.data?.items.filter((item) => model && item.modelName === model.model) ?? [];
+  const related = relays.data?.items.filter((item) => model && item.modelName === model.model && (item.quoteKind ?? "blended_ratio") === "blended_ratio") ?? [];
   const relay = related.find((item) => item.id === relayId) ?? null;
   const rate = fx?.rate ?? 7.15;
   const estimate = model
@@ -150,7 +150,7 @@ export function CalculatorView() {
                 <CalculatorIcon className="size-4 text-primary" aria-hidden="true" />
                 用量参数设置
               </p>
-              <SampleMark />
+              <DataMark sample={model?.sample ?? true} provenance={model?.provenance} />
             </div>
 
             <Field label="1. 选择官方模型">
@@ -205,7 +205,7 @@ export function CalculatorView() {
                 <p className="text-xs font-semibold text-primary">月度成本估算结果</p>
                 <p className="mt-0.5 text-sm font-bold text-foreground">{model.model}</p>
               </div>
-              <SampleMark />
+              <DataMark sample={model?.sample ?? true} provenance={model?.provenance} />
             </div>
 
             <div className={cn("grid gap-3", relay ? "sm:grid-cols-2" : "grid-cols-1")}>
@@ -281,7 +281,7 @@ export function CalculatorView() {
             ))}
 
             <p className="text-xs text-muted-foreground">
-              汇率 {rate} · 日期 {fx?.asOf ?? "示例"} · 示例夹具 SAMPLE。
+              汇率 {rate} · 日期 {fx?.asOf ?? "示例"}{fx?.sample ? " · 汇率是示例" : ""}。综合倍率只比较充值倍率，不含额度价。
             </p>
           </aside>
         </div>

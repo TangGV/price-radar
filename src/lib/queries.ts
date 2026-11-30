@@ -18,9 +18,15 @@ import type {
 } from "./types";
 
 const FAMILIES = ["chatgpt", "claude", "gemini", "grok", "kiro", "other"] as const;
-const MODEL_FAMILIES = ["claude", "gpt", "gemini", "grok", "domestic"] as const;
+const MODEL_FAMILIES = ["claude", "gpt", "gemini", "grok", "domestic", "other"] as const;
+const QUOTE_KINDS = ["blended_ratio", "usd_credit", "cny_credit", "channel_usd_per_mtok"] as const;
 const DELIVERIES = ["recharge", "finished_account", "cdk", "seat", "other"] as const;
 const UPSTREAMS = ["official_relay", "cloud", "subscription_to_api", "kiro_or_ide", "reverse", "undisclosed"] as const;
+
+function optionalKind(value: string | null) {
+  if (value && (QUOTE_KINDS as readonly string[]).includes(value)) return value as (typeof QUOTE_KINDS)[number];
+  return undefined;
+}
 
 function pick<T extends string>(values: string[], allowed: readonly T[]): T[] {
   return values.filter((value): value is T => (allowed as readonly string[]).includes(value));
@@ -71,6 +77,7 @@ export function relayQuery(url: URL): RelayQuoteQuery {
     relayId: url.searchParams.get("relayId") ?? undefined,
     family: pick(listParam(url, "family"), MODEL_FAMILIES) as ModelFamily[],
     upstream: pick(listParam(url, "upstream"), UPSTREAMS) as UpstreamType[],
+    kind: optionalKind(url.searchParams.get("kind")),
     includeStale: boolParam(url, "includeStale", false),
     sort: oneOf(url.searchParams.get("sort"), ["tier", "blended", "availability", "disclosure", "updated"] as const, "tier"),
     ...pageParams(url),

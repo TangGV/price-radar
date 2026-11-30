@@ -11,7 +11,7 @@ import {
 import Link from "next/link";
 import { useState } from "react";
 
-import { FilterChip, FreshnessBadge, SampleMark, SectionNotice } from "@/components/marks";
+import { DataMark, FilterChip, FreshnessBadge, SectionNotice } from "@/components/marks";
 import { Money, useNow } from "@/components/money";
 import { PageIntro, Shell } from "@/components/page-intro";
 import { EmptyBlock, ErrorBlock, LoadingBlock } from "@/components/states";
@@ -154,7 +154,7 @@ export function ChannelsView() {
                           {tag}
                         </span>
                       ))}
-                      <SampleMark className="ml-1" />
+                      <DataMark sample={group.sample} provenance={group.provenance} className="ml-1" />
                     </div>
                     <h2 className="mt-2 text-lg font-bold tracking-tight text-foreground">
                       <Link href={`/channels/${group.id}`} className="transition-colors hover:text-primary">

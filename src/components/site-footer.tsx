@@ -1,7 +1,9 @@
 import { InfoIcon } from "lucide-react";
 import Link from "next/link";
+import { connection } from "next/server";
 
 import { brand, disclaimer } from "@/lib/brand";
+import { getPriceDataSource } from "@/lib/mock-source";
 
 export function SiteFooter() {
   return (
@@ -37,19 +39,40 @@ export function SiteFooter() {
   );
 }
 
-export function SampleBanner() {
+export async function SampleBanner() {
+  await connection();
+  const meta = await getPriceDataSource().getMeta();
+  const collected = [meta.modules.channels, meta.modules.officialApi, meta.modules.relays].some((item) => item.mode === "collected");
+  if (!collected) {
+    return (
+      <div
+        role="status"
+        className="border-b border-amber-500/25 bg-amber-50/95 text-amber-950 backdrop-blur dark:border-amber-500/20 dark:bg-amber-950/90 dark:text-amber-100"
+      >
+        <div className="mx-auto flex max-w-7xl items-center gap-2 px-4 py-1.5 text-xs leading-5 sm:px-6">
+          <span className="inline-flex shrink-0 items-center gap-1 rounded bg-amber-500/20 px-1.5 py-0.5 font-mono text-[10px] font-bold tracking-wider text-amber-900 dark:text-amber-200">
+            <InfoIcon className="size-3" aria-hidden="true" />
+            SAMPLE
+          </span>
+          <p className="truncate sm:whitespace-normal">
+            当前为虚构示例夹具，用来演示库存过滤、过期拦截与未披露标注，不卖货不收款，不能当成可买价格。
+          </p>
+        </div>
+      </div>
+    );
+  }
   return (
     <div
       role="status"
-      className="border-b border-amber-500/25 bg-amber-50/95 text-amber-950 backdrop-blur dark:border-amber-500/20 dark:bg-amber-950/90 dark:text-amber-100"
+      className="border-b border-sky-500/25 bg-sky-50/95 text-sky-950 backdrop-blur dark:border-sky-500/20 dark:bg-sky-950/80 dark:text-sky-100"
     >
       <div className="mx-auto flex max-w-7xl items-center gap-2 px-4 py-1.5 text-xs leading-5 sm:px-6">
-        <span className="inline-flex shrink-0 items-center gap-1 rounded bg-amber-500/20 px-1.5 py-0.5 font-mono text-[10px] font-bold tracking-wider text-amber-900 dark:text-amber-200">
+        <span className="inline-flex shrink-0 items-center gap-1 rounded bg-sky-500/15 px-1.5 py-0.5 text-[10px] font-bold tracking-wider text-sky-900 dark:text-sky-100">
           <InfoIcon className="size-3" aria-hidden="true" />
-          SAMPLE
+          公开 feed
         </span>
         <p className="truncate sm:whitespace-normal">
-          当前为虚构示例夹具，用来演示库存过滤、过期拦截与未披露标注，不卖货不收款，不能当成可买价格。
+          卡网、API 现金价和渠道/额度来自公开 JSON，并带来源与观察时间。官方地区月费仍空白。汇率是示例。额度不能当成美元现金。下单前回源确认。
         </p>
       </div>
     </div>

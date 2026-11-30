@@ -45,7 +45,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             跳到内容
           </a>
           <div className="sticky top-0 z-40">
-            <SampleBanner />
+            <Suspense fallback={null}>
+              <SampleBanner />
+            </Suspense>
             <Suspense fallback={<div className="h-14 border-b bg-background" />}>
               <SiteHeader />
             </Suspense>

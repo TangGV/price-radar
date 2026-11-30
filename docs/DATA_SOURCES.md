@@ -14,12 +14,16 @@
 
 | 变量 | 作用 |
 | --- | --- |
-| `PRICE_DATA_SOURCE` | `mock`，或 `http` |
+| `PRICE_DATA_SOURCE` | `mock`（默认）、`public` / `file`，或 `http` |
+| `PRICE_COLLECTED_PATH` | `public` / `file` 读取的目录，默认 `data/collected/latest.json` |
+| `PRICE_DATA_IMPORT_PATH` | 同上，二选一 |
 | `PRICE_DATA_SOURCE_URL` | `http` 模式的上游源，例如 `https://prices.example.com` |
 | `PRICE_FRESH_HOURS` | 新鲜阈值，默认 12 |
 | `PRICE_STALE_HOURS` | 过期阈值，默认 48 |
 
-`http` 模式不会在进程里再包一层。Route Handler 把同一个路径和查询串代理到 `PRICE_DATA_SOURCE_URL`。上游要返回本文件后面的 schema 1.0.0。不要把这个地址指回本站，否则会自己请求自己。
+`public` 和 `file` 读采集脚本写出的 JSON。文件不存在就报错，不会悄悄退回示例夹具。怎么拉取四条公开 feed，见 [PUBLIC_FEEDS.md](PUBLIC_FEEDS.md)。
+
+`http` 模式不会在进程里再包一层。Route Handler 把同一个路径和查询串代理到 `PRICE_DATA_SOURCE_URL`。上游要返回下面的信封。不要把这个地址指回本站，否则会自己请求自己。
 
 ```bash
 PRICE_DATA_SOURCE=http PRICE_DATA_SOURCE_URL=https://prices.example.com npm run dev
@@ -74,6 +78,36 @@ PRICE_DATA_SOURCE=http PRICE_DATA_SOURCE_URL=https://prices.example.com npm run 
 ## 导出
 
 `GET /api/v1/export` 给出一份便于以后入库的 JSON：官方模型的每百万 token 价格，以及中转分组的综合倍率、口径、上游、披露分和 7 日样本。文件头上的 `sample: true` 在真实源里应改成 `false`，并写上真实的 `generatedAt`。
+
+## 信封
+
+`/api/v1/*` 的 JSON 形如：
+
+```json
+{
+  "schemaVersion": "1.0.0",
+  "sample": true,
+  "source": "mock",
+  "generatedAt": "2026-11-30T00:00:00.000Z",
+  "data": {}
+}
+```
+
+`schemaVersion` 仍是 `1.0.0`。来源、价格层和额度单位是可选字段，旧夹具不填也能读。条目上的 `sample` 是布尔值：示例为 `true`，采集行为 `false`。
+
+`GET /api/v1/meta` 的 `modules` 按模块说明现在是 `mock`、`collected` 还是 `empty`。只要汇率、官方地区月费或任一价格模块仍是示例或空白，`meta.sample` 就是 `true`。某个模块自己的接口可以是 `sample: false`，例如卡网已经换成采集价，而官方地区月费仍是空的。
+
+价格行可以带 `provenance`：`kind`（`sample` / `collected` / `official` / `manual`）、`sourceSite`、`sourceUrl`、`observedAt`、`collectedAt`、`confidence`、`note`。同一模型在不同 feed 里各留一行，用 `priceLayer` 区分 `official_cash`、`inference_cash`、`openrouter_sync`。
+
+中转行的 `quoteKind`：
+
+| 值 | 含义 |
+| --- | --- |
+| `blended_ratio`（缺省） | 充值倍率 × 模型倍率 |
+| `channel_usd_per_mtok` | 最低付费渠道的 USD/1M，不是倍率 |
+| `usd_credit` / `cny_credit` | 站内额度，不是现金 |
+
+后三种的 `blendedRatio` 必须是 `null`。不能拿额度和美元现金比谁更便宜。
 
 ## 不要做的事
 

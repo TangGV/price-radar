@@ -28,7 +28,16 @@ npm test
 npm run build
 ```
 
-`npm test` 检查最低价、过期价和示例夹具。`npm run build` 做类型检查和生产构建。
+`npm test` 检查最低价、过期价、示例夹具和公开 feed 映射。`npm run build` 做类型检查和生产构建。
+
+默认仍是示例夹具，页面带 SAMPLE。要改读四条公开 JSON，先采集再打开数据源：
+
+```bash
+npm run collect
+PRICE_DATA_SOURCE=public npm run dev
+```
+
+说明在 [docs/PUBLIC_FEEDS.md](docs/PUBLIC_FEEDS.md)。官方地区月费在没有合格来源时保持空白。汇率仍是示例。
 
 ## 页面
 

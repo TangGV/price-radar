@@ -8,7 +8,10 @@ export async function GET(request: Request) {
   try {
     const proxied = await proxyIfRemote(request);
     if (proxied) return proxied;
-    return jsonData(await getPriceDataSource().exportSnapshot());
+    const source = getPriceDataSource();
+    const snapshot = await source.exportSnapshot();
+    const health = await source.health();
+    return jsonData(snapshot, snapshot.sample, health.id);
   } catch (error) {
     return jsonError(error);
   }

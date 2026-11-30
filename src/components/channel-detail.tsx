@@ -4,7 +4,7 @@ import { ArrowLeftIcon, ExternalLinkIcon, ScaleIcon, ShieldCheckIcon, SparklesIc
 import Link from "next/link";
 import { useParams } from "next/navigation";
 
-import { FreshnessBadge, SampleMark, StockBadge, WarrantyBadge } from "@/components/marks";
+import { DataMark, FreshnessBadge, StockBadge, WarrantyBadge } from "@/components/marks";
 import { Money, useNow } from "@/components/money";
 import { PageIntro, Shell } from "@/components/page-intro";
 import { ReportDialog } from "@/components/report-dialog";
@@ -55,9 +55,11 @@ export function ChannelDetail() {
       >
         {group
           ? `${group.subtitle} 下表摊开全部渠道（含缺货、过期与自建站），方便直观核对为什么部分更低价被默认规则排除。`
-          : known
-            ? `${known.subtitle} 正在读取示例报价。`
-            : "没有找到这一组示例商品。"}
+          : summary.status === "loading"
+            ? "正在读取这一组报价。"
+            : known
+              ? `${known.subtitle} 正在读取示例报价。`
+              : "没有找到这一组。"}
       </PageIntro>
 
       {/* Group Summary KPI Bar */}
@@ -98,7 +100,7 @@ export function ChannelDetail() {
       {summary.status === "error" ? <ErrorBlock message={summary.error || "加载失败"} onRetry={summary.reload} /> : null}
       {listings.status === "error" ? <ErrorBlock message={listings.error || "加载失败"} onRetry={listings.reload} /> : null}
       {listings.status === "ready" && listings.data?.items.length === 0 ? (
-        <EmptyBlock title="这一组没有示例报价" body="换一组商品看看。" />
+        <EmptyBlock title="这一组没有报价" body="换一组商品看看。" />
       ) : null}
 
       {listings.data && listings.data.items.length > 0 ? (
@@ -165,7 +167,7 @@ export function ChannelDetail() {
                         >
                           <Money cny={item.priceCny} />
                         </span>
-                        <SampleMark />
+                        <DataMark sample={item.sample} provenance={item.provenance} />
                       </div>
                     </td>
                     <td className="px-4 py-3.5 whitespace-nowrap">
@@ -194,7 +196,7 @@ export function ChannelDetail() {
                           target="_blank"
                           rel="noreferrer"
                         >
-                          <span>示例原链接</span>
+                          <span>{item.sample ? "示例原链接" : "回源查看"}</span>
                           <ExternalLinkIcon className="size-3" aria-hidden="true" />
                         </a>
                         <ReportDialog targetType="channel_listing" targetId={item.id} title={item.productTitle} />
