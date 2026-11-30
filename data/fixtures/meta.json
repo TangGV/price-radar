@@ -1,0 +1,12 @@
+{
+  "schemaVersion": "1.0.0",
+  "sample": true,
+  "sourceName": "示例夹具 MockPriceDataSource",
+  "note": "店铺、链接和价格全部是虚构示例。接入真实数据源之前，不能把这些数字当成可买价格。",
+  "compareProducts": [
+    { "key": "chatgpt-plus", "label": "ChatGPT Plus", "vendor": "OpenAI" },
+    { "key": "claude-pro", "label": "Claude Pro", "vendor": "Anthropic" },
+    { "key": "gemini-pro", "label": "Gemini Pro", "vendor": "Google" },
+    { "key": "grok-plus", "label": "Grok Plus", "vendor": "xAI" }
+  ]
+}

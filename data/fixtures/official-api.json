@@ -1,0 +1,184 @@
+{
+  "models": [
+    {
+      "id": "om-gpt",
+      "vendor": "OpenAI",
+      "family": "gpt",
+      "model": "GPT 示例旗舰",
+      "inputPerMTok": { "amount": 2.5, "currency": "USD" },
+      "outputPerMTok": { "amount": 15, "currency": "USD" },
+      "cacheReadPerMTok": { "amount": 0.25, "currency": "USD" },
+      "cacheWritePerMTok": null,
+      "cacheDisclosed": true,
+      "ageHours": 20,
+      "sourceUrl": "https://example.com/sample/api/gpt",
+      "notes": "示例。缓存读取有公开价，没有单独的缓存写入价。"
+    },
+    {
+      "id": "om-gpt-mini",
+      "vendor": "OpenAI",
+      "family": "gpt",
+      "model": "GPT 示例轻量",
+      "inputPerMTok": { "amount": 0.4, "currency": "USD" },
+      "outputPerMTok": { "amount": 1.6, "currency": "USD" },
+      "cacheReadPerMTok": { "amount": 0.04, "currency": "USD" },
+      "cacheWritePerMTok": null,
+      "cacheDisclosed": true,
+      "ageHours": 20,
+      "sourceUrl": "https://example.com/sample/api/gpt-mini",
+      "notes": "示例轻量模型。"
+    },
+    {
+      "id": "om-sonnet",
+      "vendor": "Anthropic",
+      "family": "claude",
+      "model": "Claude Sonnet 示例",
+      "inputPerMTok": { "amount": 3, "currency": "USD" },
+      "outputPerMTok": { "amount": 15, "currency": "USD" },
+      "cacheReadPerMTok": { "amount": 0.3, "currency": "USD" },
+      "cacheWritePerMTok": { "amount": 3.75, "currency": "USD" },
+      "cacheDisclosed": true,
+      "ageHours": 16,
+      "sourceUrl": "https://example.com/sample/api/sonnet",
+      "notes": "示例。缓存写入按 5 分钟缓存 1.25 倍输入价演示。"
+    },
+    {
+      "id": "om-opus",
+      "vendor": "Anthropic",
+      "family": "claude",
+      "model": "Claude Opus 示例",
+      "inputPerMTok": { "amount": 15, "currency": "USD" },
+      "outputPerMTok": { "amount": 75, "currency": "USD" },
+      "cacheReadPerMTok": { "amount": 1.5, "currency": "USD" },
+      "cacheWritePerMTok": { "amount": 18.75, "currency": "USD" },
+      "cacheDisclosed": true,
+      "ageHours": 16,
+      "sourceUrl": "https://example.com/sample/api/opus",
+      "notes": "示例高价模型。"
+    },
+    {
+      "id": "om-gemini",
+      "vendor": "Google",
+      "family": "gemini",
+      "model": "Gemini Pro 示例",
+      "inputPerMTok": { "amount": 1.25, "currency": "USD" },
+      "outputPerMTok": { "amount": 5, "currency": "USD" },
+      "cacheReadPerMTok": null,
+      "cacheWritePerMTok": null,
+      "cacheDisclosed": false,
+      "ageHours": 26,
+      "sourceUrl": "https://example.com/sample/api/gemini",
+      "notes": "缓存价格故意留空，页面应显示未披露。"
+    },
+    {
+      "id": "om-grok",
+      "vendor": "xAI",
+      "family": "grok",
+      "model": "Grok 示例",
+      "inputPerMTok": { "amount": 2, "currency": "USD" },
+      "outputPerMTok": { "amount": 10, "currency": "USD" },
+      "cacheReadPerMTok": { "amount": 0.2, "currency": "USD" },
+      "cacheWritePerMTok": null,
+      "cacheDisclosed": true,
+      "ageHours": 80,
+      "sourceUrl": "https://example.com/sample/api/grok",
+      "notes": "这条官方单价已过期，估算时要看到过期警告。"
+    },
+    {
+      "id": "om-deepseek",
+      "vendor": "深度求索示例",
+      "family": "domestic",
+      "model": "DeepSeek 示例",
+      "inputPerMTok": { "amount": 2, "currency": "CNY" },
+      "outputPerMTok": { "amount": 8, "currency": "CNY" },
+      "cacheReadPerMTok": { "amount": 0.2, "currency": "CNY" },
+      "cacheWritePerMTok": null,
+      "cacheDisclosed": true,
+      "ageHours": 12,
+      "sourceUrl": "https://example.com/sample/api/deepseek",
+      "notes": "国产模型按人民币计价，不要和美元中转倍率直接相加。"
+    }
+  ],
+  "plans": [
+    {
+      "id": "cp-chatgpt-plus",
+      "vendor": "OpenAI",
+      "name": "ChatGPT Plus",
+      "kind": "web_subscription",
+      "monthlyFee": { "amount": 20, "currency": "USD" },
+      "quotas": {
+        "window5h": "约 25 美元用量窗口",
+        "week": "约 120 美元",
+        "month": "约 450 美元"
+      },
+      "models": ["GPT 示例旗舰", "GPT 示例轻量"],
+      "limits": "这是网页和客户端里的产品额度，不是 API token 包。官方 API 仍按量另计。",
+      "ageHours": 30,
+      "sourceUrl": "https://example.com/sample/plans/chatgpt-plus"
+    },
+    {
+      "id": "cp-claude-pro",
+      "vendor": "Anthropic",
+      "name": "Claude Pro",
+      "kind": "web_subscription",
+      "monthlyFee": { "amount": 20, "currency": "USD" },
+      "quotas": {
+        "window5h": "约 5 美元用量窗口",
+        "week": "约 30 美元",
+        "month": "约 130 美元"
+      },
+      "models": ["Claude Sonnet 示例", "Claude Opus 示例"],
+      "limits": "额度会随消息长度和附件变化。不能当成 Console API 的 token。",
+      "ageHours": 30,
+      "sourceUrl": "https://example.com/sample/plans/claude-pro"
+    },
+    {
+      "id": "cp-claude-max",
+      "vendor": "Anthropic",
+      "name": "Claude Max 5x",
+      "kind": "web_subscription",
+      "monthlyFee": { "amount": 100, "currency": "USD" },
+      "quotas": {
+        "window5h": "约 60 美元用量窗口",
+        "week": "约 400 美元",
+        "month": "约 1300 美元"
+      },
+      "models": ["Claude Sonnet 示例", "Claude Opus 示例"],
+      "limits": "更高的产品内窗口，仍然不是 API 预付费。",
+      "ageHours": 30,
+      "sourceUrl": "https://example.com/sample/plans/claude-max"
+    },
+    {
+      "id": "cp-qwen",
+      "vendor": "阿里云示例",
+      "name": "通义 Coding Plan 示例",
+      "kind": "coding_plan",
+      "monthlyFee": { "amount": 40, "currency": "CNY" },
+      "quotas": {
+        "window5h": "1,200 次请求 / 5 小时",
+        "week": "9,000 次请求 / 周",
+        "month": "18,000 次请求 / 月"
+      },
+      "models": ["通义示例", "DeepSeek 示例"],
+      "limits": "按请求窗口计，不是通用 API 的每百万 token 价。",
+      "ageHours": 50,
+      "sourceUrl": "https://example.com/sample/plans/qwen"
+    },
+    {
+      "id": "cp-grok",
+      "vendor": "xAI",
+      "name": "Grok Plus",
+      "kind": "web_subscription",
+      "monthlyFee": { "amount": 8, "currency": "USD" },
+      "quotas": {
+        "window5h": null,
+        "week": "按 Plus 的 1 倍用量，每周刷新",
+        "month": null
+      },
+      "models": ["Grok 示例"],
+      "limits": "5 小时和月额度在示例里未披露。网页订阅不等于 Grok API。",
+      "ageHours": 70,
+      "sourceUrl": "https://example.com/sample/plans/grok"
+    }
+  ]
+}
