@@ -42,3 +42,6 @@ next-env.d.ts
 
 # runtime reports
 .data/
+
+# generated forum-signal import; do not commit scraped comments
+/data/imported/latest.json

@@ -14,6 +14,7 @@ import type {
   ProductFamily,
   RelayQuoteQuery,
   ShopKind,
+  SignalQuery,
   UpstreamType,
 } from "./types";
 
@@ -61,6 +62,14 @@ export function modelQuery(url: URL): ModelQuery {
   return {
     q: url.searchParams.get("q") ?? undefined,
     family: pick(listParam(url, "family"), MODEL_FAMILIES) as ModelFamily[],
+    ...pageParams(url),
+  };
+}
+
+export function signalQuery(url: URL): SignalQuery {
+  return {
+    q: url.searchParams.get("q") ?? undefined,
+    site: url.searchParams.get("site") ?? undefined,
     ...pageParams(url),
   };
 }

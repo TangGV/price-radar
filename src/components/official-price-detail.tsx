@@ -4,7 +4,7 @@ import { ArrowLeftIcon, CheckCircle2Icon, ExternalLinkIcon, GlobeIcon, SparklesI
 import Link from "next/link";
 import { useParams } from "next/navigation";
 
-import { BarrierPills, FreshnessBadge, SampleMark } from "@/components/marks";
+import { BarrierPills, DataOriginMark, FreshnessBadge } from "@/components/marks";
 import { Money, useNow } from "@/components/money";
 import { PageIntro, Shell } from "@/components/page-intro";
 import { ReportDialog } from "@/components/report-dialog";
@@ -98,7 +98,7 @@ export function OfficialPriceDetail() {
                     </p>
                   </div>
                 </div>
-                <SampleMark />
+                <DataOriginMark sample={quote.sample} provenance={quote.provenance} />
               </div>
 
               <div className="mt-4 flex flex-wrap items-baseline justify-between gap-2 rounded-xl border border-border/70 bg-muted/40 px-4 py-3">

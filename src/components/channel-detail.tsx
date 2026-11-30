@@ -4,7 +4,7 @@ import { ArrowLeftIcon, ExternalLinkIcon, ScaleIcon, ShieldCheckIcon, SparklesIc
 import Link from "next/link";
 import { useParams } from "next/navigation";
 
-import { FreshnessBadge, SampleMark, StockBadge, WarrantyBadge } from "@/components/marks";
+import { DataOriginMark, FreshnessBadge, StockBadge, WarrantyBadge } from "@/components/marks";
 import { Money, useNow } from "@/components/money";
 import { PageIntro, Shell } from "@/components/page-intro";
 import { ReportDialog } from "@/components/report-dialog";
@@ -165,7 +165,7 @@ export function ChannelDetail() {
                         >
                           <Money cny={item.priceCny} />
                         </span>
-                        <SampleMark />
+                        <DataOriginMark sample={item.sample} provenance={item.provenance} />
                       </div>
                     </td>
                     <td className="px-4 py-3.5 whitespace-nowrap">

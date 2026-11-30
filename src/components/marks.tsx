@@ -17,7 +17,7 @@ import {
   WARRANTY_LABEL,
   formatPercent,
 } from "@/lib/labels";
-import type { Freshness, PayBarrier, QualityTier, StockStatus, UpstreamType, WarrantyScope } from "@/lib/types";
+import type { Freshness, PayBarrier, Provenance, QualityTier, StockStatus, UpstreamType, WarrantyScope } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 const freshnessTone: Record<Freshness, string> = {
@@ -64,6 +64,63 @@ export function SampleMark({ className }: { className?: string }) {
       SAMPLE
     </span>
   );
+}
+
+export function CollectedMark({ className }: { className?: string }) {
+  return (
+    <span
+      title="论坛采集线索，低置信。不是官方价，也不进入默认可买最低价"
+      className={cn(
+        "inline-flex items-center rounded-md border border-sky-500/30 bg-sky-500/10 px-1.5 py-0.5 text-[10px] font-semibold tracking-wide text-sky-800 dark:border-sky-400/30 dark:text-sky-200",
+        className,
+      )}
+    >
+      采集·论坛
+    </span>
+  );
+}
+
+export function OfficialMark({ className }: { className?: string }) {
+  return (
+    <span
+      title="来自官方页面或已审核的官方表"
+      className={cn(
+        "inline-flex items-center rounded-md border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-semibold tracking-wide text-emerald-800 dark:border-emerald-400/30 dark:text-emerald-200",
+        className,
+      )}
+    >
+      官方
+    </span>
+  );
+}
+
+export function ManualMark({ className }: { className?: string }) {
+  return (
+    <span
+      title="人工校对后的记录，不是论坛传闻"
+      className={cn(
+        "inline-flex items-center rounded-md border border-violet-500/30 bg-violet-500/10 px-1.5 py-0.5 text-[10px] font-semibold tracking-wide text-violet-800 dark:border-violet-400/30 dark:text-violet-200",
+        className,
+      )}
+    >
+      人工校对
+    </span>
+  );
+}
+
+export function DataOriginMark({
+  sample,
+  provenance,
+  className,
+}: {
+  sample?: boolean;
+  provenance?: Provenance;
+  className?: string;
+}) {
+  if (sample !== false || !provenance || provenance.kind === "sample") return <SampleMark className={className} />;
+  if (provenance.kind === "official") return <OfficialMark className={className} />;
+  if (provenance.kind === "collected") return <CollectedMark className={className} />;
+  return <ManualMark className={className} />;
 }
 
 export function StockBadge({ stock }: { stock: StockStatus }) {

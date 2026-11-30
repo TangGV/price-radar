@@ -2,8 +2,9 @@ import fs from "node:fs";
 import path from "node:path";
 
 import { blendedRatio, disclosureOf, freshnessOf, materializeTime, qualityTier } from "./pricing";
-import type {
-  ChannelGroup,
+import {
+  FIXTURE_PROVENANCE,
+  type ChannelGroup,
   ChannelListing,
   CodingPlan,
   DeliveryType,
@@ -180,7 +181,8 @@ export function channelListings(now: Date): ChannelListing[] {
       platform: group.platform,
       updatedAt,
       freshness: freshnessOf(updatedAt, now, freshnessPolicy()),
-      sample: true as const,
+      sample: true,
+      provenance: FIXTURE_PROVENANCE,
     };
   });
 }
@@ -188,14 +190,18 @@ export function channelListings(now: Date): ChannelListing[] {
 export function regionQuotes(now: Date): OfficialQuote[] {
   return fixtures().officialQuotes.map((raw) => {
     const updatedAt = materializeTime(raw.ageHours, now);
-    return { ...raw, updatedAt, freshness: freshnessOf(updatedAt, now, freshnessPolicy()), sample: true as const };
+    return { ...raw, updatedAt, freshness: freshnessOf(updatedAt, now, freshnessPolicy()), sample: true, provenance: FIXTURE_PROVENANCE };
   });
+}
+
+export function officialPlanRows(): OfficialPlan[] {
+  return fixtures().plans.map((plan) => ({ ...plan, sample: true, provenance: FIXTURE_PROVENANCE }));
 }
 
 export function officialModels(now: Date): OfficialModel[] {
   return fixtures().models.map((raw) => {
     const updatedAt = materializeTime(raw.ageHours, now);
-    return { ...raw, updatedAt, freshness: freshnessOf(updatedAt, now, freshnessPolicy()), sample: true as const };
+    return { ...raw, updatedAt, freshness: freshnessOf(updatedAt, now, freshnessPolicy()), sample: true, provenance: FIXTURE_PROVENANCE };
   });
 }
 
@@ -207,13 +213,14 @@ export function codingPlanRows(now: Date): CodingPlan[] {
       updatedAt,
       freshness: freshnessOf(updatedAt, now, freshnessPolicy()),
       notApiTokens: true as const,
-      sample: true as const,
+      sample: true,
+      provenance: FIXTURE_PROVENANCE,
     };
   });
 }
 
 export function stationRows(): RelayStation[] {
-  return fixtures().stations.map((station) => ({ ...station, sample: true as const }));
+  return fixtures().stations.map((station) => ({ ...station, sample: true, provenance: FIXTURE_PROVENANCE }));
 }
 
 export function relayQuoteRows(now: Date): RelayQuote[] {
@@ -265,7 +272,8 @@ export function relayQuoteRows(now: Date): RelayQuote[] {
         cacheDisclosed: raw.cacheDisclosed,
         disclosureScore: disclosure.score,
       }),
-      sample: true as const,
+      sample: true,
+      provenance: FIXTURE_PROVENANCE,
     };
   });
 }

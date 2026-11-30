@@ -1,8 +1,8 @@
 import { connection } from "next/server";
 
-import { jsonData, jsonError, proxyIfRemote } from "@/lib/http";
-import { getPriceDataSource } from "@/lib/mock-source";
+import { jsonError, jsonModule, proxyIfRemote } from "@/lib/http";
 import { relayQuery } from "@/lib/queries";
+import { getPriceDataSource } from "@/lib/source";
 
 export async function GET(request: Request) {
   await connection();
@@ -11,9 +11,10 @@ export async function GET(request: Request) {
     if (proxied) return proxied;
     const url = new URL(request.url);
     const source = getPriceDataSource();
+    const meta = await source.getMeta();
     const query = relayQuery(url);
-    if (url.searchParams.get("view") === "stations") return jsonData(await source.listRelayStations(query));
-    return jsonData(await source.listRelayQuotes(query));
+    const data = url.searchParams.get("view") === "stations" ? await source.listRelayStations(query) : await source.listRelayQuotes(query);
+    return jsonModule(source, data, meta.modules.relays.sample);
   } catch (error) {
     return jsonError(error);
   }

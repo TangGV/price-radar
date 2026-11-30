@@ -1,7 +1,11 @@
+"use client";
+
 import { InfoIcon } from "lucide-react";
 import Link from "next/link";
 
+import { useApi } from "@/components/use-api";
 import { brand, disclaimer } from "@/lib/brand";
+import type { MetaPayload } from "@/lib/types";
 
 export function SiteFooter() {
   return (
@@ -29,6 +33,7 @@ export function SiteFooter() {
             <li><Link href="/compare" className="transition-colors hover:text-primary">三列对照 · 官方 / 可靠 / 任意渠道</Link></li>
             <li><Link href="/calculator" className="transition-colors hover:text-primary">成本计算 · Token 月费实时估算</Link></li>
             <li><Link href="/pk" className="transition-colors hover:text-primary">并排 PK · 最多三列分享对比</Link></li>
+            <li><Link href="/signals" className="transition-colors hover:text-primary">论坛线索 · 非官方价，不进最低价</Link></li>
             <li><Link href="/guides" className="transition-colors hover:text-primary">购买指南</Link> · <Link href="/benchmarks" className="transition-colors hover:text-primary">对标说明</Link></li>
           </ul>
         </div>
@@ -38,6 +43,17 @@ export function SiteFooter() {
 }
 
 export function SampleBanner() {
+  const meta = useApi<MetaPayload>("/api/v1/meta");
+  if (meta.status === "ready" && meta.data?.sample === false) {
+    return (
+      <div role="status" className="border-b border-emerald-500/25 bg-emerald-50/95 text-emerald-950 backdrop-blur dark:border-emerald-500/20 dark:bg-emerald-950/80 dark:text-emerald-100">
+        <div className="mx-auto flex max-w-7xl items-center gap-2 px-4 py-1.5 text-xs leading-5 sm:px-6">
+          <span className="inline-flex shrink-0 items-center rounded bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-bold tracking-wide">已导入</span>
+          <p>价格模块来自导入文件，不是示例夹具。请仍核对来源、库存和更新时间。论坛线索不是可买价，本站不卖货、不收款。</p>
+        </div>
+      </div>
+    );
+  }
   return (
     <div
       role="status"

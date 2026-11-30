@@ -1,7 +1,7 @@
 import { connection } from "next/server";
 
-import { ApiError, jsonData, jsonError, proxyIfRemote } from "@/lib/http";
-import { getPriceDataSource } from "@/lib/mock-source";
+import { ApiError, jsonError, jsonModule, proxyIfRemote } from "@/lib/http";
+import { getPriceDataSource } from "@/lib/source";
 
 export async function GET(request: Request) {
   await connection();
@@ -11,7 +11,9 @@ export async function GET(request: Request) {
     const url = new URL(request.url);
     const q = url.searchParams.get("q") ?? "";
     if (q.trim().length < 1) throw new ApiError(400, "BAD_REQUEST", "请输入要搜索的词。");
-    return jsonData({ items: await getPriceDataSource().search(q) });
+    const source = getPriceDataSource();
+    const meta = await source.getMeta();
+    return jsonModule(source, { items: await source.search(q) }, meta.sample);
   } catch (error) {
     return jsonError(error);
   }

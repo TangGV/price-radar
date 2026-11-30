@@ -7,8 +7,8 @@ import { useParams, useSearchParams } from "next/navigation";
 import {
   AvailabilityStat,
   DisclosureMeter,
+  DataOriginMark,
   FreshnessBadge,
-  SampleMark,
   TierBadge,
   UpstreamBadge,
 } from "@/components/marks";
@@ -115,7 +115,7 @@ export function RelayDetail() {
                   </div>
                   <p className="mt-1 text-xs text-muted-foreground">{quote.modelName}</p>
                 </div>
-                <SampleMark />
+                <DataOriginMark sample={quote.sample} provenance={quote.provenance} />
               </div>
 
               <div className="mt-4 flex flex-wrap items-baseline justify-between gap-3 rounded-xl border border-primary/20 bg-primary/[0.04] px-4 py-3">
