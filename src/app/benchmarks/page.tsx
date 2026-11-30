@@ -1,3 +1,5 @@
+import { CheckIcon, ExternalLinkIcon, SparklesIcon } from "lucide-react";
+
 import { JsonLd } from "@/components/json-ld";
 import { PageIntro, Shell } from "@/components/page-intro";
 import { benchmarks } from "@/content/benchmarks";
@@ -17,14 +19,36 @@ export default function BenchmarksPage() {
       <PageIntro eyebrow="对标说明" title="借鉴了什么，又改了什么">
         这些站点是信息架构和比价口径的参照。比价雷达不使用它们的标识，也不把它们的实时价格抄进示例数据。
       </PageIntro>
-      <div className="grid gap-3">
+      <div className="grid gap-4 md:grid-cols-2">
         {benchmarks.map((item) => (
-          <article key={item.name} className="rounded-2xl border p-4">
-            <h2 className="font-semibold">
-              <a className="underline" href={item.url} target="_blank" rel="noreferrer">{item.name}</a>
+          <article key={item.name} className="card-surface flex flex-col p-5">
+            <h2 className="text-base font-bold text-foreground">
+              <a
+                className="inline-flex items-center gap-1.5 transition-colors hover:text-primary hover:underline"
+                href={item.url}
+                target="_blank"
+                rel="noreferrer"
+              >
+                <span>{item.name}</span>
+                <ExternalLinkIcon className="size-3.5 text-muted-foreground" aria-hidden="true" />
+              </a>
             </h2>
-            <p className="mt-2 text-sm leading-6"><span className="font-medium">保留的想法：</span>{item.kept}</p>
-            <p className="mt-1 text-sm leading-6"><span className="font-medium">做得不同的地方：</span>{item.changed}</p>
+            <div className="mt-3.5 flex-1 space-y-2.5 text-xs leading-6 sm:text-sm">
+              <div className="kpi-tile">
+                <p className="flex items-center gap-1 text-xs font-semibold text-foreground">
+                  <CheckIcon className="size-3.5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                  保留的想法
+                </p>
+                <p className="mt-1 text-muted-foreground">{item.kept}</p>
+              </div>
+              <div className="kpi-tile border-primary/20 bg-primary/[0.035]">
+                <p className="flex items-center gap-1 text-xs font-semibold text-primary">
+                  <SparklesIcon className="size-3.5" aria-hidden="true" />
+                  做得不同的地方
+                </p>
+                <p className="mt-1 text-foreground/90">{item.changed}</p>
+              </div>
+            </div>
           </article>
         ))}
       </div>

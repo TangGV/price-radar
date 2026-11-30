@@ -1,15 +1,16 @@
 "use client";
 
+import { ArrowRightIcon, GlobeIcon, ShieldAlertIcon, TrendingDownIcon } from "lucide-react";
 import Link from "next/link";
 
-import { FreshnessBadge, SampleMark } from "@/components/marks";
+import { BarrierPills, FilterChip, FreshnessBadge, SampleMark, SectionNotice } from "@/components/marks";
 import { Money, useNow } from "@/components/money";
 import { PageIntro, Shell } from "@/components/page-intro";
 import { useCurrency } from "@/components/providers";
 import { EmptyBlock, ErrorBlock, LoadingBlock } from "@/components/states";
 import { useApi } from "@/components/use-api";
 import { useQueryPatch } from "@/components/use-query";
-import { BARRIER_LABEL, CHANNEL_LABEL, FAMILY_LABEL, formatWhen } from "@/lib/labels";
+import { CHANNEL_LABEL, FAMILY_LABEL, formatWhen } from "@/lib/labels";
 import type { OfficialPlanSummary, Page, ProductFamily } from "@/lib/types";
 
 const PRODUCTS: ProductFamily[] = ["chatgpt", "claude", "gemini", "grok"];
@@ -28,60 +29,153 @@ export function OfficialPricesView() {
 
   return (
     <Shell>
-      <PageIntro eyebrow="官方订阅" title="各地区的官方标价">
-        这里只放官网、App Store 和 Google Play 的公开标价。人民币按同一条示例汇率换算，不加税、不加卡费。资格促销和过期低价不参与最低价。低价区通常还要境外卡和对应地区环境。
+      <PageIntro
+        eyebrow="官方订阅"
+        title="全球各地区官方标价与支付门槛"
+        aside={
+          <div className="kpi-tile text-right">
+            <p className="text-[11px] text-muted-foreground">统一折算汇率</p>
+            <p className="num font-mono text-sm font-bold text-foreground">
+              {fx ? `1 USD = ¥${fx.rate}` : "加载中…"}
+            </p>
+            {fx ? <p className="text-[11px] text-muted-foreground">{fx.asOf}</p> : null}
+          </div>
+        }
+      >
+        收录官网、App Store 与 Google Play 公开标价，按同一条汇率折算，不含税费与发卡行汇损。资格促销与过期低价自动排除，低价区请重点留意右侧支付门槛。
       </PageIntro>
-      <p className="mb-3 text-xs text-muted-foreground">汇率 {fx ? `${fx.rate} · ${fx.asOf} · ${fx.source}` : "加载中"}</p>
-      <div className="mb-4 flex flex-wrap gap-2">
-        <Chip active={!product} onClick={() => set({ product: null })}>全部</Chip>
-        {PRODUCTS.map((item) => (
-          <Chip key={item} active={product === item} onClick={() => set({ product: product === item ? null : item })}>{FAMILY_LABEL[item]}</Chip>
-        ))}
-        <Chip active={includeStale} onClick={() => set({ includeStale: includeStale ? null : "1" })}>包含过期</Chip>
+
+      <div className="card-surface mb-5 flex flex-wrap items-center justify-between gap-2 p-3.5">
+        <div className="flex flex-wrap gap-1.5" role="group" aria-label="按产品筛选">
+          <FilterChip active={!product} onClick={() => set({ product: null })}>全部</FilterChip>
+          {PRODUCTS.map((item) => (
+            <FilterChip
+              key={item}
+              active={product === item}
+              onClick={() => set({ product: product === item ? null : item })}
+            >
+              {FAMILY_LABEL[item]}
+            </FilterChip>
+          ))}
+        </div>
+        <FilterChip
+          active={includeStale}
+          tone="danger"
+          onClick={() => set({ includeStale: includeStale ? null : "1" })}
+        >
+          {includeStale ? "已包含过期报价" : "包含过期样本"}
+        </FilterChip>
       </div>
-      {includeStale ? <p className="mb-3 text-sm text-destructive">过期报价正在参与最低价，不要当成可买价。</p> : null}
+
+      {includeStale ? (
+        <SectionNotice tone="danger" className="mb-4">
+          过期报价当前正在参与最低价计算，请勿将过期样本当作当前可买价格。
+        </SectionNotice>
+      ) : null}
+
       {state.status === "loading" ? <LoadingBlock /> : null}
       {state.status === "error" ? <ErrorBlock message={state.error || "加载失败"} onRetry={state.reload} /> : null}
-      {state.status === "ready" && state.data?.items.length === 0 ? <EmptyBlock title="没有套餐" body="换一个产品筛选。" /> : null}
-      <div className="grid gap-3">
-        {state.data?.items.map((plan) => (
-          <article key={plan.id} className="rounded-2xl bg-card p-4 ring-1 ring-foreground/10">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <p className="text-xs text-muted-foreground">{plan.vendor} · {plan.cycle === "monthly" ? "月付" : "年付"}</p>
-                <h2 className="text-lg font-semibold">{plan.name}</h2>
+      {state.status === "ready" && state.data?.items.length === 0 ? (
+        <EmptyBlock title="没有匹配的官方套餐" body="换一个产品筛选条件再看看。" />
+      ) : null}
+
+      <div className="grid gap-4 md:grid-cols-2">
+        {state.data?.items.map((plan) => {
+          const savePct = plan.lowest?.savingsVsUs != null && plan.lowest.savingsVsUs > 0
+            ? Math.round(plan.lowest.savingsVsUs * 100)
+            : null;
+          return (
+            <article key={plan.id} className="card-interactive flex flex-col overflow-hidden p-5">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span className="rounded-md bg-sky-500/12 px-2 py-0.5 text-xs font-semibold text-sky-700 dark:text-sky-300">
+                      {plan.vendor}
+                    </span>
+                    <span className="text-xs text-muted-foreground">{plan.cycle === "monthly" ? "按月订阅" : "按年订阅"}</span>
+                  </div>
+                  <h2 className="mt-1.5 text-xl font-bold tracking-tight text-foreground">
+                    <Link href={`/official-prices/${plan.id}`} className="transition-colors hover:text-primary">
+                      {plan.name}
+                    </Link>
+                  </h2>
+                </div>
+                <SampleMark />
               </div>
-              <SampleMark />
-            </div>
-            <div className="mt-3 grid gap-3 sm:grid-cols-3">
-              <div>
-                <p className="text-xs text-muted-foreground">最低合格地区价</p>
-                <p className="num text-xl font-semibold">{plan.lowest ? <Money cny={plan.lowest.cnyAmount} usd={plan.lowest.usdAmount} /> : "暂无"}</p>
-                {plan.lowest ? <p className="text-sm">{plan.lowest.regionName} · {CHANNEL_LABEL[plan.lowest.channel]}</p> : null}
+
+              <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                <div className="kpi-tile border-primary/25 bg-primary/[0.04]">
+                  <div className="flex items-center justify-between gap-1">
+                    <p className="text-xs font-semibold text-primary">最低合格地区价</p>
+                    {savePct ? (
+                      <span className="inline-flex items-center gap-0.5 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
+                        <TrendingDownIcon className="size-3" aria-hidden="true" />
+                        省 {savePct}%
+                      </span>
+                    ) : null}
+                  </div>
+                  <p className="num mt-1.5 text-2xl font-bold text-foreground">
+                    {plan.lowest ? <Money cny={plan.lowest.cnyAmount} usd={plan.lowest.usdAmount} /> : "暂无"}
+                  </p>
+                  {plan.lowest ? (
+                    <p className="mt-1 flex items-center gap-1 text-xs font-medium text-foreground/80">
+                      <GlobeIcon className="size-3 text-sky-500" aria-hidden="true" />
+                      {plan.lowest.regionName} · {CHANNEL_LABEL[plan.lowest.channel]}
+                    </p>
+                  ) : null}
+                </div>
+
+                <div className="kpi-tile">
+                  <p className="text-xs font-medium text-muted-foreground">美国官价基准</p>
+                  <p className="num mt-1.5 text-2xl font-bold text-muted-foreground">
+                    <Money usd={plan.usBaselineUsd} />
+                  </p>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {savePct ? `低价区约省 ${savePct}%` : "美国即最低或暂不可比"}
+                  </p>
+                </div>
               </div>
-              <div>
-                <p className="text-xs text-muted-foreground">美国基准</p>
-                <p className="num text-xl font-semibold"><Money usd={plan.usBaselineUsd} /></p>
-                <p className="text-sm text-muted-foreground">{plan.lowest?.savingsVsUs != null && plan.lowest.savingsVsUs > 0 ? `最低价少 ${Math.round(plan.lowest.savingsVsUs * 100)}%` : "美国已是最低或无法比较"}</p>
+
+              <div className="mt-4 flex-1 space-y-2.5">
+                <div>
+                  <p className="mb-1.5 text-[11px] font-medium text-muted-foreground">该低价区支付门槛</p>
+                  <BarrierPills barriers={plan.lowest?.barriers ?? []} />
+                </div>
+
+                {plan.cheaperExcluded.length > 0 ? (
+                  <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-destructive/20 bg-destructive/[0.04] px-3 py-2 text-xs">
+                    <span className="inline-flex items-center gap-1 font-semibold text-destructive">
+                      <ShieldAlertIcon className="size-3.5" aria-hidden="true" />
+                      更低但排除：
+                    </span>
+                    {plan.cheaperExcluded.map((item) => (
+                      <span key={item.quoteId} className="text-muted-foreground">
+                        <span className="num font-semibold line-through">${item.usdAmount}</span> ({item.reasons[0]})
+                      </span>
+                    ))}
+                  </div>
+                ) : null}
               </div>
-              <div>
-                <p className="text-xs text-muted-foreground">门槛</p>
-                <p className="text-sm">{plan.lowest?.barriers.map((item) => BARRIER_LABEL[item]).join(" · ") || "未单列"}</p>
-                {plan.lowest ? <FreshnessBadge freshness={plan.lowest.freshness} /> : null}
-                <p className="text-xs text-muted-foreground">{plan.lowest && now ? formatWhen(plan.lowest.updatedAt, now) : ""}</p>
+
+              <div className="mt-4 flex items-center justify-between gap-2 border-t border-border/70 pt-3">
+                <div className="flex items-center gap-2">
+                  {plan.lowest ? <FreshnessBadge freshness={plan.lowest.freshness} compact /> : null}
+                  {plan.lowest && now ? (
+                    <span className="text-xs text-muted-foreground">{formatWhen(plan.lowest.updatedAt, now)}</span>
+                  ) : null}
+                </div>
+                <Link
+                  href={`/official-prices/${plan.id}`}
+                  className="group inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
+                >
+                  <span>对比 {plan.quoteCount} 个地区</span>
+                  <ArrowRightIcon className="size-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+                </Link>
               </div>
-            </div>
-            {plan.cheaperExcluded.length ? (
-              <p className="mt-3 text-xs text-muted-foreground">更低但排除：{plan.cheaperExcluded.map((item) => `${item.usdAmount} 美元（${item.reasons[0]}）`).join("；")}</p>
-            ) : null}
-            <Link className="mt-3 inline-block text-sm underline" href={`/official-prices/${plan.id}`}>看 {plan.quoteCount} 个地区样本</Link>
-          </article>
-        ))}
+            </article>
+          );
+        })}
       </div>
     </Shell>
   );
-}
-
-function Chip({ active, children, onClick }: { active: boolean; children: React.ReactNode; onClick: () => void }) {
-  return <button type="button" aria-pressed={active} onClick={onClick} className={`rounded-full px-3 py-1 text-sm ${active ? "bg-primary text-primary-foreground" : "bg-muted"}`}>{children}</button>;
 }

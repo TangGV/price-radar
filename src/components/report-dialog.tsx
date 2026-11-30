@@ -1,5 +1,6 @@
 "use client";
 
+import { FlagIcon } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -53,7 +54,10 @@ export function ReportDialog({
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger render={<Button variant="outline" size="sm" />}>举报</DialogTrigger>
+      <DialogTrigger render={<Button variant="outline" size="xs" />}>
+        <FlagIcon className="size-3" aria-hidden="true" />
+        举报
+      </DialogTrigger>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>标记这条示例</DialogTitle>

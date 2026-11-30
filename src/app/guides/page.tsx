@@ -1,3 +1,4 @@
+import { ArrowRightIcon, BookOpenIcon } from "lucide-react";
 import Link from "next/link";
 
 import { JsonLd } from "@/components/json-ld";
@@ -16,15 +17,28 @@ export default function GuidesPage() {
   return (
     <Shell>
       <JsonLd data={jsonLdGraph([breadcrumbJsonLd([{ name: "比价雷达", path: "/" }, { name: "购买指南", path: "/guides" }])])} />
-      <PageIntro eyebrow="指南" title="掏钱前先把路径看懂">
-        这些文章解释口径和风险，不提供下单、改登录态或绕过风控的步骤。价格例子都在各个模块的示例数据里。
+      <PageIntro eyebrow="购买指南" title="掏钱前先把路径与风险看懂">
+        这些指南解释各渠道的计价口径、常见坑点与质保边界，不提供下单、改登录态或绕过风控的操作步骤。
       </PageIntro>
-      <div className="grid gap-3 md:grid-cols-2">
-        {guides.map((guide) => (
-          <Link key={guide.slug} href={`/guides/${guide.slug}`} className="rounded-2xl border p-4 hover:bg-muted/50">
-            <h2 className="font-semibold">{guide.title}</h2>
-            <p className="mt-1 text-sm leading-6 text-muted-foreground">{guide.summary}</p>
-            <p className="mt-2 text-xs text-muted-foreground">更新于 {guide.updated}</p>
+      <div className="grid gap-4 md:grid-cols-2">
+        {guides.map((guide, index) => (
+          <Link key={guide.slug} href={`/guides/${guide.slug}`} className="card-interactive group flex flex-col p-5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="flex size-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                <BookOpenIcon className="size-4" aria-hidden="true" />
+              </span>
+              <span className="font-mono text-xs text-muted-foreground">
+                #{String(index + 1).padStart(2, "0")} · {guide.updated}
+              </span>
+            </div>
+            <h2 className="mt-3 text-base font-bold text-foreground transition-colors group-hover:text-primary">
+              {guide.title}
+            </h2>
+            <p className="mt-1.5 flex-1 text-sm leading-6 text-muted-foreground">{guide.summary}</p>
+            <span className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-primary">
+              <span>阅读全文</span>
+              <ArrowRightIcon className="size-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+            </span>
           </Link>
         ))}
       </div>

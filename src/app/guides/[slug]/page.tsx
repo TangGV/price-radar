@@ -1,10 +1,11 @@
+import { AlertTriangleIcon, ArrowLeftIcon, InfoIcon } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
+import { JsonLd } from "@/components/json-ld";
 import { PageIntro, Shell } from "@/components/page-intro";
 import { getGuide, guides } from "@/content/guides";
-import { JsonLd } from "@/components/json-ld";
 import { breadcrumbJsonLd, jsonLdGraph } from "@/lib/jsonld";
 import { pageMetadata } from "@/lib/seo";
 
@@ -53,23 +54,58 @@ async function GuideBody({ params }: { params: Promise<{ slug: string }> }) {
           ]),
         ])}
       />
-      <p className="mb-3 text-sm"><Link href="/guides" className="underline">全部指南</Link></p>
-      <PageIntro eyebrow={`更新于 ${guide.updated}`} title={guide.title}>{guide.summary}</PageIntro>
-      <article className="max-w-3xl space-y-4 text-sm leading-7">
+      <div className="mb-3">
+        <Link
+          href="/guides"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground transition-colors hover:text-primary"
+        >
+          <ArrowLeftIcon className="size-3.5" aria-hidden="true" />
+          <span>返回全部指南</span>
+        </Link>
+      </div>
+      <PageIntro eyebrow={`指南 · 更新于 ${guide.updated}`} title={guide.title}>
+        {guide.summary}
+      </PageIntro>
+      <article className="card-surface max-w-3xl space-y-4 p-6 text-sm leading-7 sm:p-8">
         {guide.blocks.map((block, index) => {
-          if (block.type === "h2") return <h2 key={index} className="pt-2 text-lg font-semibold">{block.text}</h2>;
-          if (block.type === "ul") return (
-            <ul key={index} className="list-disc space-y-1 pl-5">
-              {block.items?.map((item) => <li key={item}>{item}</li>)}
-            </ul>
-          );
-          if (block.type === "callout") return (
-            <aside key={index} className={`rounded-2xl border p-4 ${block.tone === "warn" ? "border-amber-700/40 bg-amber-100 dark:bg-amber-950/40" : "bg-muted/40"}`}>
-              <p className="font-medium">{block.title}</p>
-              <p className="mt-1 text-muted-foreground">{block.text}</p>
-            </aside>
-          );
-          return <p key={index}>{block.text}</p>;
+          if (block.type === "h2") {
+            return (
+              <h2 key={index} className="border-t border-border/60 pt-4 text-lg font-bold tracking-tight text-foreground first:border-t-0 first:pt-0">
+                {block.text}
+              </h2>
+            );
+          }
+          if (block.type === "ul") {
+            return (
+              <ul key={index} className="list-disc space-y-1.5 pl-5 text-foreground/90 marker:text-primary">
+                {block.items?.map((item) => <li key={item}>{item}</li>)}
+              </ul>
+            );
+          }
+          if (block.type === "callout") {
+            const warn = block.tone === "warn";
+            return (
+              <aside
+                key={index}
+                className={`flex items-start gap-3 rounded-xl border p-4 ${
+                  warn
+                    ? "border-amber-500/35 bg-amber-500/10 text-amber-950 dark:text-amber-100"
+                    : "border-primary/25 bg-primary/[0.06] text-foreground"
+                }`}
+              >
+                {warn ? (
+                  <AlertTriangleIcon className="mt-0.5 size-4 shrink-0 text-amber-700 dark:text-amber-300" aria-hidden="true" />
+                ) : (
+                  <InfoIcon className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
+                )}
+                <div>
+                  <p className="font-bold">{block.title}</p>
+                  <p className="mt-1 text-xs leading-6 opacity-90 sm:text-sm">{block.text}</p>
+                </div>
+              </aside>
+            );
+          }
+          return <p key={index} className="text-foreground/90">{block.text}</p>;
         })}
       </article>
     </Shell>

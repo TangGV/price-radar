@@ -2,10 +2,11 @@
 
 import { useEffect, useState } from "react";
 
-import { convertAmount } from "@/lib/pricing";
-import type { Currency } from "@/lib/types";
 import { useCurrency } from "@/components/providers";
 import { formatMoney } from "@/lib/labels";
+import { convertAmount } from "@/lib/pricing";
+import type { Currency } from "@/lib/types";
+import { cn } from "@/lib/utils";
 
 export function Money({
   cny,
@@ -17,10 +18,10 @@ export function Money({
   className?: string;
 }) {
   const { currency, fx } = useCurrency();
-  if (cny == null && usd == null) return <span className={className}>未披露</span>;
+  if (cny == null && usd == null) return <span className={cn("text-muted-foreground", className)}>未披露</span>;
   const rate = fx?.rate ?? 7.15;
   const amount = displayAmount(cny, usd, currency, rate);
-  return <span className={className}>{formatMoney(amount, currency)}</span>;
+  return <span className={cn("num", className)}>{formatMoney(amount, currency)}</span>;
 }
 
 function displayAmount(cny: number | null | undefined, usd: number | null | undefined, currency: Currency, rate: number) {

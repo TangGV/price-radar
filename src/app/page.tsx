@@ -24,7 +24,7 @@ export default function Page() {
           breadcrumbJsonLd([{ name: "比价雷达", path: "/" }]),
         ])}
       />
-      <Suspense fallback={<div className="mx-auto max-w-6xl px-4 py-8"><LoadingBlock label="正在准备首页" /></div>}>
+      <Suspense fallback={<div className="mx-auto max-w-7xl px-4 py-8 sm:px-6"><LoadingBlock label="正在准备首页" /></div>}>
         <HomeView />
       </Suspense>
     </>
