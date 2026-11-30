@@ -7,8 +7,8 @@ import {
   AvailabilityStat,
   DisclosureMeter,
   FilterChip,
+  DataOriginMark,
   FreshnessBadge,
-  SampleMark,
   SectionNotice,
   TierBadge,
   UpstreamBadge,
@@ -180,7 +180,7 @@ export function RelaysView() {
                         >
                           {quote.stationName}
                         </Link>
-                        <SampleMark />
+                        <DataOriginMark sample={quote.sample} provenance={quote.provenance} />
                       </div>
                       <p className="mt-0.5 text-sm font-medium text-foreground/90">{quote.groupName}</p>
                       <div className="mt-1 flex flex-wrap items-center gap-1.5">
@@ -285,7 +285,7 @@ export function RelaysView() {
                       </Link>
                     </h2>
                     <TierBadge tier={station.bestTier} />
-                    <SampleMark />
+                    <DataOriginMark sample={station.sample} provenance={station.provenance} />
                   </div>
                   <div className="mt-1.5 flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
                     <span>程序：{station.software}</span>

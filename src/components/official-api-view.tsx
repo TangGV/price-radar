@@ -3,7 +3,7 @@
 import { AlertTriangleIcon, CalculatorIcon, CpuIcon, LayersIcon, ScaleIcon } from "lucide-react";
 import Link from "next/link";
 
-import { FilterChip, FreshnessBadge, SampleMark } from "@/components/marks";
+import { DataOriginMark, FilterChip, FreshnessBadge } from "@/components/marks";
 import { Money, useNow } from "@/components/money";
 import { PageIntro, Shell } from "@/components/page-intro";
 import { ErrorBlock, LoadingBlock } from "@/components/states";
@@ -85,7 +85,7 @@ export function OfficialApiView() {
                         {MODEL_FAMILY_LABEL[model.family]}
                       </span>
                       <span className="text-xs text-muted-foreground">{model.vendor}</span>
-                      <SampleMark />
+                      <DataOriginMark sample={model.sample} provenance={model.provenance} />
                     </div>
                     <h2 className="mt-1.5 text-lg font-bold tracking-tight text-foreground">{model.model}</h2>
                   </div>
@@ -152,7 +152,7 @@ export function OfficialApiView() {
                     </div>
                     <h2 className="mt-2 text-lg font-bold tracking-tight text-foreground">{plan.name}</h2>
                   </div>
-                  <SampleMark />
+                  <DataOriginMark sample={plan.sample} provenance={plan.provenance} />
                 </div>
 
                 <div className="mt-3 flex items-baseline gap-1.5">

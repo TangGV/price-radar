@@ -33,6 +33,7 @@ export const TOOL_NAV = [
   { href: "/compare", label: "三列对照" },
   { href: "/calculator", label: "成本计算" },
   { href: "/pk", label: "并排 PK" },
+  { href: "/signals", label: "论坛线索" },
   { href: "/guides", label: "指南" },
 ];
 
@@ -269,7 +270,7 @@ function SearchDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (op
             ) : null}
             {!error && q && hits.length === 0 ? <CommandEmpty>没有匹配的示例条目</CommandEmpty> : null}
             {hits.length > 0 ? (
-              <CommandGroup heading={`匹配结果（${hits.length} 条示例数据）`}>
+              <CommandGroup heading={hits.every((hit) => !hit.research) ? `匹配结果（${hits.length} 条示例数据）` : `匹配结果（${hits.length}，论坛线索不是可买价）`}>
                 {hits.map((hit) => (
                   <CommandItem
                     key={hit.id}
@@ -286,7 +287,7 @@ function SearchDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (op
                       </span>
                       <div className="min-w-0">
                         <p className="truncate font-medium text-foreground">{hit.title}</p>
-                        {hit.subtitle ? <p className="truncate text-xs text-muted-foreground">{hit.subtitle}</p> : null}
+                        {hit.subtitle ? <p className="truncate text-xs text-muted-foreground">{hit.research ? `非官方 · ${hit.subtitle}` : hit.subtitle}</p> : null}
                       </div>
                     </div>
                     <ArrowUpRightIcon className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />

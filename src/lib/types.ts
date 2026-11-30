@@ -1,8 +1,37 @@
 export const SCHEMA_VERSION = "1.0.0" as const;
 
+/** 导入文件可以使用 1.1.0。HTTP 信封保持 1.0.0，新字段都是可选的，旧上游不会被打断。 */
+export const IMPORT_SCHEMA_VERSION = "1.1.0" as const;
+
 export type SchemaVersion = typeof SCHEMA_VERSION;
 
+export type ImportSchemaVersion = typeof SCHEMA_VERSION | typeof IMPORT_SCHEMA_VERSION;
+
 export type Currency = "CNY" | "USD";
+
+export type DataKind = "sample" | "collected" | "official" | "manual";
+
+export type Confidence = "low" | "medium" | "high";
+
+export interface Provenance {
+  kind: DataKind;
+  /** 例如 nodeseek、v2ex、linux.do、openai、anthropic、lead-scraper */
+  sourceSite?: string;
+  sourceUrl?: string;
+  collector?: string;
+  /** ISO 时间 */
+  collectedAt?: string;
+  confidence?: Confidence;
+  note?: string;
+}
+
+export const FIXTURE_PROVENANCE: Provenance = {
+  kind: "sample",
+  sourceSite: "fixture",
+  collector: "price-radar-fixtures",
+  confidence: "low",
+  note: "示例夹具，不是实时官方价、卡网库存、中转倍率或汇率",
+};
 
 export type StockStatus = "in_stock" | "out_of_stock" | "unknown";
 
@@ -52,7 +81,8 @@ export type ItemType =
   | "official-model"
   | "coding-plan"
   | "relay-quote"
-  | "relay-station";
+  | "relay-station"
+  | "forum-signal";
 
 export interface FxQuote {
   base: "USD";
@@ -62,6 +92,7 @@ export interface FxQuote {
   asOf: string;
   source: string;
   sample: boolean;
+  provenance?: Provenance;
 }
 
 export interface FreshnessPolicy {
@@ -102,7 +133,8 @@ export interface ChannelListing {
   warrantyScope: WarrantyScope;
   warrantyDays: number | null;
   freshness: Freshness;
-  sample: true;
+  sample: boolean;
+  provenance?: Provenance;
 }
 
 export interface QuoteRef {
@@ -125,6 +157,8 @@ export interface ExcludedCheaper {
 }
 
 export interface ChannelGroupSummary extends ChannelGroup {
+  sample: boolean;
+  provenance?: Provenance;
   listingCount: number;
   inStockCount: number;
   outOfStockCount: number;
@@ -144,7 +178,8 @@ export interface OfficialPlan {
   cycle: "monthly" | "annual";
   usBaselineUsd: number;
   sourceUrl: string;
-  sample: true;
+  sample: boolean;
+  provenance?: Provenance;
 }
 
 export interface OfficialQuote {
@@ -162,7 +197,8 @@ export interface OfficialQuote {
   sourceUrl: string;
   eligible: boolean;
   note: string;
-  sample: true;
+  sample: boolean;
+  provenance?: Provenance;
 }
 
 export interface OfficialPlanSummary extends OfficialPlan {
@@ -196,7 +232,8 @@ export interface OfficialModel {
   freshness: Freshness;
   sourceUrl: string;
   notes: string;
-  sample: true;
+  sample: boolean;
+  provenance?: Provenance;
 }
 
 export interface CodingPlan {
@@ -212,7 +249,8 @@ export interface CodingPlan {
   updatedAt: string | null;
   freshness: Freshness;
   sourceUrl: string;
-  sample: true;
+  sample: boolean;
+  provenance?: Provenance;
 }
 
 export interface RelayStation {
@@ -223,7 +261,8 @@ export interface RelayStation {
   minTopupCny: number | null;
   refundPolicy: string | null;
   balanceExpiry: string | null;
-  sample: true;
+  sample: boolean;
+  provenance?: Provenance;
 }
 
 export interface RelayQuote {
@@ -250,7 +289,8 @@ export interface RelayQuote {
   disclosureScore: number;
   missingFields: string[];
   tier: QualityTier;
-  sample: true;
+  sample: boolean;
+  provenance?: Provenance;
 }
 
 export interface RelayStationSummary extends RelayStation {
@@ -273,6 +313,8 @@ export interface CompareColumn<T> {
   item: T | null;
   priceCny: number | null;
   priceUsd: number | null;
+  sample: boolean;
+  provenance?: Provenance;
 }
 
 export interface CompareBoard {
@@ -315,7 +357,8 @@ export interface CompareBoard {
     updatedAt: string | null;
   }>;
   excludedCheaper: Array<{ priceCny: number; reasons: string[]; listingId: string; productTitle: string }>;
-  sample: true;
+  sample: boolean;
+  provenance?: Provenance;
 }
 
 export interface Metric {
@@ -335,7 +378,8 @@ export interface Comparable {
   freshness: Freshness;
   updatedAt: string | null;
   metrics: Metric[];
-  sample: true;
+  sample: boolean;
+  provenance?: Provenance;
 }
 
 export interface SearchHit {
@@ -345,6 +389,8 @@ export interface SearchHit {
   title: string;
   subtitle: string;
   href: string;
+  /** 论坛线索只供研究，不是可买商品。 */
+  research?: boolean;
 }
 
 export type ReportReason =
@@ -381,7 +427,17 @@ export interface SourceHealth {
   name: string;
   lastSyncedAt: string;
   sample: boolean;
-  mode: "fixture-clock" | "remote";
+  mode: "fixture-clock" | "remote" | "file";
+}
+
+export interface ModuleSource {
+  mode: "mock" | "imported" | "http";
+  sample: boolean;
+}
+
+export interface SignalModuleSource {
+  mode: "none" | "imported" | "http";
+  count: number;
 }
 
 export interface MetaPayload {
@@ -408,6 +464,14 @@ export interface MetaPayload {
     };
   };
   disclaimer: string;
+  /** 任一仍在展示的价格模块来自夹具时，sample 必须为 true。 */
+  modules: {
+    channels: ModuleSource;
+    officialPrices: ModuleSource;
+    officialApi: ModuleSource;
+    relays: ModuleSource;
+    signals: SignalModuleSource;
+  };
 }
 
 export interface Page<T> {
@@ -419,7 +483,7 @@ export interface Page<T> {
 
 export interface ExportSnapshot {
   schemaVersion: SchemaVersion;
-  sample: true;
+  sample: boolean;
   generatedAt: string;
   fx: FxQuote;
   officialModels: Array<{
@@ -493,6 +557,45 @@ export interface RelayQuoteQuery {
   pageSize: number;
 }
 
+export type SignalModuleHint =
+  | "channels"
+  | "official-prices"
+  | "official-api"
+  | "api-transit"
+  | "unknown";
+
+/** 论坛帖或评论。只作为研究线索，不能进入默认可买最低价，也不能写入官方价目。 */
+export interface ForumPriceSignal {
+  id: string;
+  recordType: "topic" | "comment";
+  sourceSite: string;
+  sourceUrl: string;
+  title: string;
+  author?: string;
+  category?: string;
+  publishedAt?: string;
+  collectedAt: string;
+  excerpt?: string;
+  moduleHint: SignalModuleHint;
+  confidence: Confidence;
+  extracted?: {
+    priceCny?: number;
+    currency?: Currency;
+    shopName?: string;
+    productText?: string;
+    ratio?: number;
+  };
+  sample: false;
+  provenance: Provenance;
+}
+
+export interface SignalQuery {
+  q?: string;
+  site?: string;
+  page: number;
+  pageSize: number;
+}
+
 export interface PriceDataSource {
   health(): Promise<SourceHealth>;
   getMeta(): Promise<MetaPayload>;
@@ -505,6 +608,7 @@ export interface PriceDataSource {
   listCodingPlans(query: ModelQuery): Promise<Page<CodingPlan>>;
   listRelayStations(query: RelayQuoteQuery): Promise<Page<RelayStationSummary>>;
   listRelayQuotes(query: RelayQuoteQuery): Promise<Page<RelayQuote>>;
+  listSignals(query: SignalQuery): Promise<Page<ForumPriceSignal>>;
   compare(product: string, research: boolean): Promise<CompareBoard>;
   getItems(ids: string[]): Promise<Comparable[]>;
   search(q: string): Promise<SearchHit[]>;

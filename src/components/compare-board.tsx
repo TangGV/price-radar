@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 
-import { BarrierPills, FreshnessBadge, SampleMark, SectionNotice, WarrantyBadge } from "@/components/marks";
+import { BarrierPills, DataOriginMark, FreshnessBadge, SectionNotice, WarrantyBadge } from "@/components/marks";
 import { Money } from "@/components/money";
 import { useCurrency } from "@/components/providers";
 import { CHANNEL_LABEL, DELIVERY_LABEL, SHOP_LABEL } from "@/lib/labels";
@@ -68,7 +68,7 @@ export function CompareBoardView({ board }: { board: CompareBoard }) {
                   <p className="text-[11px] text-muted-foreground">官方直购 · 低价区基准</p>
                 </div>
               </div>
-              <SampleMark />
+              <DataOriginMark sample={board.official.sample} provenance={board.official.provenance} />
             </div>
 
             <div className="mt-4 flex flex-wrap items-baseline gap-2.5">
@@ -149,7 +149,7 @@ export function CompareBoardView({ board }: { board: CompareBoard }) {
                   <p className="text-[11px] text-muted-foreground">平台店 · 代充/CDK · 明确质保</p>
                 </div>
               </div>
-              <SampleMark />
+              <DataOriginMark sample={board.reliable.sample} provenance={board.reliable.provenance} />
             </div>
 
             <div className="mt-4 flex flex-wrap items-baseline gap-2.5">
@@ -219,7 +219,7 @@ export function CompareBoardView({ board }: { board: CompareBoard }) {
                   <p className="text-[11px] text-amber-800 dark:text-amber-300">含成品号 / 弱质保 · 注意风险</p>
                 </div>
               </div>
-              <SampleMark />
+              <DataOriginMark sample={board.anyChannel.sample} provenance={board.anyChannel.provenance} />
             </div>
 
             <div className="mt-4 flex flex-wrap items-baseline gap-2.5">

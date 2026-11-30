@@ -48,6 +48,7 @@ export function indexablePaths(): Array<{ path: string; priority: number }> {
     { path: "/calculator", priority: 0.6 },
     { path: "/pk", priority: 0.5 },
     { path: "/guides", priority: 0.8 },
+    { path: "/signals", priority: 0.4 },
     { path: "/benchmarks", priority: 0.4 },
   ];
   return [

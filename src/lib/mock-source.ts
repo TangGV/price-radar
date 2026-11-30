@@ -1,16 +1,8 @@
 import fs from "node:fs";
 import path from "node:path";
 
-import {
-  channelListings,
-  codingPlanRows,
-  fixtures,
-  freshnessPolicy,
-  officialModels,
-  regionQuotes,
-  relayQuoteRows,
-  stationRows,
-} from "./catalog";
+import { freshnessPolicy } from "./catalog";
+import { fixtureCatalog, type PriceCatalog } from "./price-catalog";
 import { ApiError } from "./http";
 import { UPSTREAM_LABEL, WARRANTY_LABEL } from "./labels";
 import {
@@ -45,11 +37,15 @@ import {
   type Page,
   type PriceDataSource,
   type ProductFamily,
+  type ForumPriceSignal,
+  type Provenance,
   type RelayQuote,
   type RelayQuoteQuery,
+  type RelayStation,
   type RelayStationSummary,
   type ReportInput,
   type SearchHit,
+  type SignalQuery,
   type SourceHealth,
 } from "./types";
 
@@ -81,8 +77,11 @@ export function summarizeGroup(group: ChannelGroup, related: ChannelListing[], q
     !query.shopKinds.includes("self_hosted") &&
     selfWinner?.shopKind === "self_hosted" &&
     (lowestPick.winner == null || (selfWinner.priceCny ?? Infinity) < (lowestPick.winner.priceCny ?? Infinity));
+  const live = related.find((item) => item.sample === false);
   return {
     ...group,
+    sample: related.length === 0 || related.some((item) => item.sample !== false),
+    provenance: live?.provenance ?? related[0]?.provenance,
     listingCount: visible.length,
     inStockCount: visible.filter((item) => item.stock === "in_stock").length,
     outOfStockCount: visible.filter((item) => item.stock === "out_of_stock").length,
@@ -94,50 +93,59 @@ export function summarizeGroup(group: ChannelGroup, related: ChannelListing[], q
   };
 }
 
+function displayedSample(catalog: PriceCatalog): boolean {
+  const modules = catalog.modules;
+  return modules.channels.sample || modules.officialPrices.sample || modules.officialApi.sample || modules.relays.sample || catalog.fx().sample;
+}
+
 export class MockPriceDataSource implements PriceDataSource {
+  constructor(protected readonly catalog: PriceCatalog = fixtureCatalog) {}
+
   async health(): Promise<SourceHealth> {
-    const times = channelListings(new Date()).map((item) => item.updatedAt).filter((item): item is string => Boolean(item)).sort();
+    const now = new Date();
+    const times = this.catalog.listings(now).map((item) => item.updatedAt).filter((item): item is string => Boolean(item)).sort();
     return {
       ok: true,
-      id: "mock",
-      name: fixtures().sourceName,
-      lastSyncedAt: times.at(-1) ?? new Date().toISOString(),
-      sample: true,
-      mode: "fixture-clock",
+      id: this.catalog.id,
+      name: this.catalog.sourceName,
+      lastSyncedAt: this.catalog.generatedAt ?? times.at(-1) ?? now.toISOString(),
+      sample: displayedSample(this.catalog),
+      mode: this.catalog.mode,
     };
   }
 
   async getFx() {
-    return fixtures().fx;
+    return this.catalog.fx();
   }
 
   async getMeta(): Promise<MetaPayload> {
-    const data = fixtures();
+    const now = new Date();
     return {
       schemaVersion: SCHEMA_VERSION,
-      sample: true,
+      sample: displayedSample(this.catalog),
       source: await this.health(),
       policy: freshnessPolicy(),
-      fx: data.fx,
+      fx: this.catalog.fx(),
       counts: {
-        channelGroups: data.groups.length,
-        channelListings: data.listings.length,
-        officialPlans: data.plans.length,
-        officialModels: data.models.length,
-        codingPlans: data.codingPlans.length,
-        relays: data.stations.length,
-        relayQuotes: data.relayQuotes.length,
+        channelGroups: this.catalog.groups().length,
+        channelListings: this.catalog.listings(now).length,
+        officialPlans: this.catalog.plans().length,
+        officialModels: this.catalog.models(now).length,
+        codingPlans: this.catalog.codingPlans(now).length,
+        relays: this.catalog.stations().length,
+        relayQuotes: this.catalog.relayQuotes(now).length,
       },
-      compareProducts: data.compareProducts,
+      compareProducts: this.catalog.compareProducts,
       defaults: { channels: { shopKinds: ["platform"], includeOos: false, includeStale: false } },
-      disclaimer: data.note,
+      disclaimer: this.catalog.note,
+      modules: this.catalog.modules,
     };
   }
 
   async listChannelGroups(query: ChannelQuery) {
     const now = new Date();
-    const all = channelListings(now).filter((item) => matchListing(item, query));
-    const groups = fixtures().groups.filter((group) => {
+    const all = this.catalog.listings(now).filter((item) => matchListing(item, query));
+    const groups = this.catalog.groups().filter((group) => {
       if (query.compareKey && group.compareKey !== query.compareKey) return false;
       if (query.groupId && group.id !== query.groupId) return false;
       if (query.platform?.length && !query.platform.includes(group.platform)) return false;
@@ -159,7 +167,7 @@ export class MockPriceDataSource implements PriceDataSource {
   }
 
   async listChannelListings(query: ListingQuery): Promise<Page<ChannelListing>> {
-    let items = channelListings(new Date()).filter((item) => matchListing(item, query) && query.shopKinds.includes(item.shopKind));
+    let items = this.catalog.listings(new Date()).filter((item) => matchListing(item, query) && query.shopKinds.includes(item.shopKind));
     if (!query.includeOos) items = items.filter((item) => item.stock === "in_stock");
     if (!query.includeStale) items = items.filter((item) => item.freshness === "fresh" || item.freshness === "aging");
     items.sort((a, b) => {
@@ -172,9 +180,9 @@ export class MockPriceDataSource implements PriceDataSource {
 
   async listOfficialPlans(query: OfficialPlanQuery): Promise<Page<OfficialPlanSummary>> {
     const now = new Date();
-    const fx = fixtures().fx.rate;
-    const quotes = regionQuotes(now);
-    const plans = fixtures().plans.filter((plan) => {
+    const fx = this.catalog.fx().rate;
+    const quotes = this.catalog.quotes(now);
+    const plans = this.catalog.plans().filter((plan) => {
       if (query.product?.length && !query.product.includes(plan.product)) return false;
       return includesText(`${plan.name} ${plan.vendor}`, query.q ?? "");
     });
@@ -185,7 +193,6 @@ export class MockPriceDataSource implements PriceDataSource {
       const cny = picked.winner?.usdAmount != null ? picked.winner.usdAmount * fx : null;
       return {
         ...plan,
-        sample: true,
         quoteCount: related.length,
         usBaselineCny,
         lowest:
@@ -214,14 +221,14 @@ export class MockPriceDataSource implements PriceDataSource {
   }
 
   async listOfficialQuotes(planId: string): Promise<OfficialQuote[]> {
-    if (!fixtures().plans.some((plan) => plan.id === planId)) throw new ApiError(404, "NOT_FOUND", "没有这个官方套餐");
-    return regionQuotes(new Date())
+    if (!this.catalog.plans().some((plan) => plan.id === planId)) throw new ApiError(404, "NOT_FOUND", "没有这个官方套餐");
+    return this.catalog.quotes(new Date())
       .filter((quote) => quote.planId === planId)
       .sort((a, b) => (a.usdAmount ?? Number.POSITIVE_INFINITY) - (b.usdAmount ?? Number.POSITIVE_INFINITY));
   }
 
   async listOfficialModels(query: ModelQuery): Promise<Page<OfficialModel>> {
-    const items = officialModels(new Date()).filter((model) => {
+    const items = this.catalog.models(new Date()).filter((model) => {
       if (query.family?.length && !query.family.includes(model.family)) return false;
       return includesText(`${model.model} ${model.vendor}`, query.q ?? "");
     });
@@ -229,20 +236,20 @@ export class MockPriceDataSource implements PriceDataSource {
   }
 
   async listCodingPlans(query: ModelQuery): Promise<Page<CodingPlan>> {
-    const items = codingPlanRows(new Date()).filter((plan) => includesText(`${plan.name} ${plan.vendor} ${plan.models.join(" ")}`, query.q ?? ""));
+    const items = this.catalog.codingPlans(new Date()).filter((plan) => includesText(`${plan.name} ${plan.vendor} ${plan.models.join(" ")}`, query.q ?? ""));
     return paginate(items, query.page, query.pageSize);
   }
 
   async listRelayQuotes(query: RelayQuoteQuery): Promise<Page<RelayQuote>> {
-    let items = relayQuoteRows(new Date()).filter((quote) => matchQuote(quote, query));
+    let items = this.catalog.relayQuotes(new Date()).filter((quote) => matchQuote(quote, query));
     if (!query.includeStale) items = items.filter((quote) => quote.freshness === "fresh" || quote.freshness === "aging");
     items.sort((a, b) => sortQuote(a, b, query.sort));
     return paginate(items, query.page, query.pageSize);
   }
 
   async listRelayStations(query: RelayQuoteQuery): Promise<Page<RelayStationSummary>> {
-    const quotes = relayQuoteRows(new Date()).filter((quote) => matchQuote(quote, query));
-    const rows = stationRows()
+    const quotes = this.catalog.relayQuotes(new Date()).filter((quote) => matchQuote(quote, query));
+    const rows = this.catalog.stations()
       .filter((station) => {
         if (query.relayId && station.id !== query.relayId) return false;
         const related = quotes.filter((quote) => quote.relayId === station.id);
@@ -255,24 +262,28 @@ export class MockPriceDataSource implements PriceDataSource {
   }
 
   async compare(product: string, research: boolean): Promise<CompareBoard> {
-    const meta = fixtures().compareProducts.find((item) => item.key === product);
+    const meta = this.catalog.compareProducts.find((item) => item.key === product);
     if (!meta) throw new ApiError(404, "NOT_FOUND", "没有这个对照商品");
     const now = new Date();
-    const fx = fixtures().fx;
-    const plan = fixtures().plans.find((item) => item.compareKey === product);
-    const officialPick = pickOfficialQuote(plan ? regionQuotes(now).filter((quote) => quote.planId === plan.id) : [], research);
-    const pool = channelListings(now).filter((item) => item.compareKey === product);
+    const fx = this.catalog.fx();
+    const plan = this.catalog.plans().find((item) => item.compareKey === product);
+    const officialPick = pickOfficialQuote(plan ? this.catalog.quotes(now).filter((quote) => quote.planId === plan.id) : [], research);
+    const pool = this.catalog.listings(now).filter((item) => item.compareKey === product);
     const flags = { includeOos: research, includeStale: research };
     const reliablePick = pickLowest(pool, { ...flags, ...RELIABLE_FILTER });
     const anyPick = pickLowest(pool, { ...flags, shopKinds: ["platform", "self_hosted"] });
     const officialCny = officialPick.winner?.usdAmount != null ? officialPick.winner.usdAmount * fx.rate : null;
     const usCny = plan ? plan.usBaselineUsd * fx.rate : null;
-    const pack = <T,>(title: string, definition: string, item: T | null, cny: number | null) => ({
+    const officialSample = this.catalog.modules.officialPrices.sample || fx.sample;
+    const channelSample = this.catalog.modules.channels.sample;
+    const pack = <T,>(title: string, definition: string, item: T | null, cny: number | null, sample: boolean, provenance?: Provenance) => ({
       title,
       definition,
       item,
       priceCny: cny,
       priceUsd: cny == null ? null : cny / fx.rate,
+      sample,
+      provenance,
     });
     return {
       product,
@@ -297,33 +308,39 @@ export class MockPriceDataSource implements PriceDataSource {
             }
           : null,
         officialCny,
+        officialSample,
+        officialPick.winner?.provenance ?? plan?.provenance,
       ),
       reliable: pack(
         "最便宜的可靠渠道",
         "平台卡网、有货、未过期、代充或 CDK，并且质保写明掉订阅或封号。成品号、自建站、只保首登和未披露质保不进这一列。",
         reliablePick.winner ? listingColumn(reliablePick.winner) : null,
         reliablePick.winner?.priceCny ?? null,
+        channelSample,
+        reliablePick.winner?.provenance,
       ),
       anyChannel: pack(
         "最便宜的任意渠道",
         "有货且未过期即可，包含成品号、自建站和只保首登。它只说明标价可以多低，不说明能不能安心用。",
         anyPick.winner ? listingColumn(anyPick.winner) : null,
         anyPick.winner?.priceCny ?? null,
+        channelSample,
+        anyPick.winner?.provenance,
       ),
       excludedCheaper: anyPick.excluded.slice(0, 4).map((item) => ({
         ...item,
         productTitle: pool.find((row) => row.id === item.listingId)?.productTitle ?? item.listingId,
       })),
-      sample: true,
+      sample: officialSample || channelSample,
     };
   }
 
   async getItems(ids: string[]): Promise<Comparable[]> {
     const now = new Date();
-    const fx = fixtures().fx;
+    const fx = this.catalog.fx();
     const items: Comparable[] = [];
     for (const id of ids.slice(0, 3)) {
-      const found = toComparable(id, now, fx.rate);
+      const found = toComparable(this.catalog, id, now, fx.rate);
       if (found) items.push(found);
     }
     return items;
@@ -334,32 +351,32 @@ export class MockPriceDataSource implements PriceDataSource {
     if (!query) return [];
     const now = new Date();
     const hits: SearchHit[] = [];
-    for (const group of fixtures().groups) {
+    for (const group of this.catalog.groups()) {
       if (includesText(`${group.name} ${group.subtitle} ${group.tags.join(" ")}`, query)) {
         hits.push({ id: `channel-group:${group.id}`, type: "channel-group", module: "卡网订阅", title: group.name, subtitle: group.subtitle, href: `/channels/${group.id}` });
       }
     }
-    for (const plan of fixtures().plans) {
+    for (const plan of this.catalog.plans()) {
       if (includesText(`${plan.name} ${plan.vendor}`, query)) {
         hits.push({ id: `official-plan:${plan.id}`, type: "official-plan", module: "官方订阅", title: plan.name, subtitle: plan.vendor, href: `/official-prices/${plan.id}` });
       }
     }
-    for (const model of officialModels(now)) {
+    for (const model of this.catalog.models(now)) {
       if (includesText(`${model.model} ${model.vendor}`, query)) {
         hits.push({ id: `official-model:${model.id}`, type: "official-model", module: "官方 API", title: model.model, subtitle: model.vendor, href: `/official-api?model=${model.id}` });
       }
     }
-    for (const plan of codingPlanRows(now)) {
+    for (const plan of this.catalog.codingPlans(now)) {
       if (includesText(`${plan.name} ${plan.vendor}`, query)) {
         hits.push({ id: `coding-plan:${plan.id}`, type: "coding-plan", module: "订阅额度", title: plan.name, subtitle: "不是 API token", href: `/official-api?tab=plans&plan=${plan.id}` });
       }
     }
-    for (const station of stationRows()) {
+    for (const station of this.catalog.stations()) {
       if (includesText(station.name, query)) {
         hits.push({ id: `relay-station:${station.id}`, type: "relay-station", module: "中转 API", title: station.name, subtitle: station.software, href: `/api-transit/${station.id}` });
       }
     }
-    for (const quote of relayQuoteRows(now)) {
+    for (const quote of this.catalog.relayQuotes(now)) {
       if (includesText(`${quote.stationName} ${quote.modelName} ${quote.groupName}`, query)) {
         hits.push({
           id: `relay-quote:${quote.id}`,
@@ -371,7 +388,30 @@ export class MockPriceDataSource implements PriceDataSource {
         });
       }
     }
+    for (const signal of this.catalog.signals()) {
+      if (includesText(`${signal.title} ${signal.excerpt ?? ""} ${signal.sourceSite} ${signal.author ?? ""}`, query)) {
+        hits.push({
+          id: `forum-signal:${signal.id}`,
+          type: "forum-signal",
+          module: "论坛线索",
+          title: signal.title,
+          subtitle: "非官方价，不参与最低价",
+          href: `/signals?q=${encodeURIComponent(signal.title)}`,
+          research: true,
+        });
+      }
+    }
     return hits.slice(0, 20);
+  }
+
+  async listSignals(query: SignalQuery): Promise<Page<ForumPriceSignal>> {
+    const site = query.site?.trim().toLowerCase();
+    const items = this.catalog.signals().filter((signal) => {
+      if (site && signal.sourceSite.toLowerCase() !== site) return false;
+      return includesText(`${signal.title} ${signal.excerpt ?? ""} ${signal.author ?? ""} ${signal.sourceSite}`, query.q ?? "");
+    });
+    items.sort((a, b) => byTime(a.publishedAt ?? a.collectedAt, b.publishedAt ?? b.collectedAt));
+    return paginate(items, query.page, query.pageSize);
   }
 
   async submitReport(input: ReportInput): Promise<ListingReport> {
@@ -398,10 +438,10 @@ export class MockPriceDataSource implements PriceDataSource {
     const now = new Date();
     return {
       schemaVersion: SCHEMA_VERSION,
-      sample: true as const,
-      generatedAt: now.toISOString(),
-      fx: fixtures().fx,
-      officialModels: officialModels(now).map((model) => ({
+      sample: this.catalog.modules.officialApi.sample || this.catalog.modules.relays.sample || this.catalog.fx().sample,
+      generatedAt: this.catalog.generatedAt ?? now.toISOString(),
+      fx: this.catalog.fx(),
+      officialModels: this.catalog.models(now).map((model) => ({
         id: model.id,
         provider: model.vendor,
         model: model.model,
@@ -412,7 +452,7 @@ export class MockPriceDataSource implements PriceDataSource {
         cache_write_per_million: model.cacheWritePerMTok?.amount ?? null,
         currency: model.inputPerMTok?.currency ?? model.outputPerMTok?.currency ?? null,
       })),
-      relays: relayQuoteRows(now).map((quote) => ({
+      relays: this.catalog.relayQuotes(now).map((quote) => ({
         id: quote.id,
         station: quote.stationName,
         model: quote.modelName,
@@ -458,7 +498,7 @@ function sortQuote(a: RelayQuote, b: RelayQuote, sort: RelayQuoteQuery["sort"]):
   return TIER_RANK[a.tier] - TIER_RANK[b.tier] || (a.blendedRatio ?? Number.POSITIVE_INFINITY) - (b.blendedRatio ?? Number.POSITIVE_INFINITY);
 }
 
-function stationSummary(station: ReturnType<typeof stationRows>[number], related: RelayQuote[], includeStale: boolean): RelayStationSummary {
+function stationSummary(station: RelayStation, related: RelayQuote[], includeStale: boolean): RelayStationSummary {
   const families = [...new Set(related.map((quote) => quote.modelFamily))];
   const familyRange: RelayStationSummary["familyRange"] = {};
   for (const family of ["claude", "gpt", "gemini", "grok", "domestic"] as ModelFamily[]) {
@@ -483,14 +523,14 @@ function stationSummary(station: ReturnType<typeof stationRows>[number], related
   };
 }
 
-function toComparable(id: string, now: Date, fx: number): Comparable | null {
+function toComparable(catalog: PriceCatalog, id: string, now: Date, fx: number): Comparable | null {
   const index = id.indexOf(":");
   const type = index < 0 ? "" : id.slice(0, index);
   const rawId = index < 0 ? id : id.slice(index + 1);
   if (type === "channel-group") {
-    const group = fixtures().groups.find((item) => item.id === rawId);
+    const group = catalog.groups().find((item) => item.id === rawId);
     if (!group) return null;
-    const summary = summarizeGroup(group, channelListings(now).filter((item) => item.groupId === group.id), {
+    const summary = summarizeGroup(group, catalog.listings(now).filter((item) => item.groupId === group.id), {
       shopKinds: ["platform"],
       includeOos: false,
       includeStale: false,
@@ -506,7 +546,8 @@ function toComparable(id: string, now: Date, fx: number): Comparable | null {
       href: `/channels/${group.id}`,
       freshness: summary.lowest?.freshness ?? "unknown",
       updatedAt: summary.lowest?.updatedAt ?? null,
-      sample: true,
+      sample: catalog.modules.channels.sample,
+      provenance: catalog.listings(now).find((item) => item.groupId === group.id)?.provenance,
       metrics: [
         { key: "price", label: "有货最低价", kind: "money-cny", amount: summary.lowest?.priceCny ?? null, text: null },
         { key: "warranty", label: "质保最低价", kind: "money-cny", amount: summary.warrantyLowest?.priceCny ?? null, text: null },
@@ -516,9 +557,9 @@ function toComparable(id: string, now: Date, fx: number): Comparable | null {
     };
   }
   if (type === "official-plan") {
-    const plan = fixtures().plans.find((item) => item.id === rawId);
+    const plan = catalog.plans().find((item) => item.id === rawId);
     if (!plan) return null;
-    const picked = pickOfficialQuote(regionQuotes(now).filter((quote) => quote.planId === plan.id), false);
+    const picked = pickOfficialQuote(catalog.quotes(now).filter((quote) => quote.planId === plan.id), false);
     return {
       id,
       type,
@@ -527,7 +568,8 @@ function toComparable(id: string, now: Date, fx: number): Comparable | null {
       href: `/official-prices/${plan.id}`,
       freshness: picked.winner?.freshness ?? "unknown",
       updatedAt: picked.winner?.updatedAt ?? null,
-      sample: true,
+      sample: plan.sample,
+      provenance: plan.provenance,
       metrics: [
         { key: "usd", label: "最低地区价", kind: "money-usd", amount: picked.winner?.usdAmount ?? null, text: null },
         { key: "cny", label: "折合人民币", kind: "money-cny", amount: picked.winner?.usdAmount != null ? picked.winner.usdAmount * fx : null, text: null },
@@ -537,7 +579,7 @@ function toComparable(id: string, now: Date, fx: number): Comparable | null {
     };
   }
   if (type === "official-model") {
-    const model = officialModels(now).find((item) => item.id === rawId);
+    const model = catalog.models(now).find((item) => item.id === rawId);
     if (!model) return null;
     return {
       id,
@@ -547,7 +589,8 @@ function toComparable(id: string, now: Date, fx: number): Comparable | null {
       href: `/official-api?model=${model.id}`,
       freshness: model.freshness,
       updatedAt: model.updatedAt,
-      sample: true,
+      sample: model.sample,
+      provenance: model.provenance,
       metrics: [
         { key: "in", label: "输入 / 百万", kind: model.inputPerMTok?.currency === "CNY" ? "money-cny" : "money-usd", amount: model.inputPerMTok?.amount ?? null, text: model.inputPerMTok ? null : "未披露" },
         { key: "out", label: "输出 / 百万", kind: model.outputPerMTok?.currency === "CNY" ? "money-cny" : "money-usd", amount: model.outputPerMTok?.amount ?? null, text: model.outputPerMTok ? null : "未披露" },
@@ -557,7 +600,7 @@ function toComparable(id: string, now: Date, fx: number): Comparable | null {
     };
   }
   if (type === "coding-plan") {
-    const plan = codingPlanRows(now).find((item) => item.id === rawId);
+    const plan = catalog.codingPlans(now).find((item) => item.id === rawId);
     if (!plan) return null;
     return {
       id,
@@ -567,7 +610,8 @@ function toComparable(id: string, now: Date, fx: number): Comparable | null {
       href: `/official-api?tab=plans&plan=${plan.id}`,
       freshness: plan.freshness,
       updatedAt: plan.updatedAt,
-      sample: true,
+      sample: plan.sample,
+      provenance: plan.provenance,
       metrics: [
         { key: "fee", label: "月费", kind: plan.monthlyFee?.currency === "CNY" ? "money-cny" : "money-usd", amount: plan.monthlyFee?.amount ?? null, text: null },
         { key: "h5", label: "5 小时", kind: "text", amount: null, text: plan.quotas.window5h ?? "未披露" },
@@ -577,7 +621,7 @@ function toComparable(id: string, now: Date, fx: number): Comparable | null {
     };
   }
   if (type === "relay-quote") {
-    const quote = relayQuoteRows(now).find((item) => item.id === rawId);
+    const quote = catalog.relayQuotes(now).find((item) => item.id === rawId);
     if (!quote) return null;
     return {
       id,
@@ -587,7 +631,8 @@ function toComparable(id: string, now: Date, fx: number): Comparable | null {
       href: `/api-transit/${quote.relayId}?quote=${quote.id}`,
       freshness: quote.freshness,
       updatedAt: quote.updatedAt,
-      sample: true,
+      sample: quote.sample,
+      provenance: quote.provenance,
       metrics: [
         { key: "blend", label: "综合倍率", kind: "ratio", amount: quote.blendedRatio, text: quote.blendedRatio == null ? "无法计算" : null },
         { key: "topup", label: "充值倍率", kind: "ratio", amount: quote.topupRatio, text: null },
@@ -599,10 +644,4 @@ function toComparable(id: string, now: Date, fx: number): Comparable | null {
     };
   }
   return null;
-}
-
-export function getPriceDataSource(): PriceDataSource {
-  const mode = process.env.PRICE_DATA_SOURCE ?? "mock";
-  if (mode === "mock") return new MockPriceDataSource();
-  throw new ApiError(500, "CONFIG", `未知 PRICE_DATA_SOURCE=${mode}。可选 mock，或按文档把 http 交给路由代理。`);
 }

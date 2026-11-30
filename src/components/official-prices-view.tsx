@@ -3,7 +3,7 @@
 import { ArrowRightIcon, GlobeIcon, ShieldAlertIcon, TrendingDownIcon } from "lucide-react";
 import Link from "next/link";
 
-import { BarrierPills, FilterChip, FreshnessBadge, SampleMark, SectionNotice } from "@/components/marks";
+import { BarrierPills, DataOriginMark, FilterChip, FreshnessBadge, SectionNotice } from "@/components/marks";
 import { Money, useNow } from "@/components/money";
 import { PageIntro, Shell } from "@/components/page-intro";
 import { useCurrency } from "@/components/providers";
@@ -100,7 +100,7 @@ export function OfficialPricesView() {
                     </Link>
                   </h2>
                 </div>
-                <SampleMark />
+                <DataOriginMark sample={plan.sample} provenance={plan.provenance} />
               </div>
 
               <div className="mt-4 grid gap-3 sm:grid-cols-2">

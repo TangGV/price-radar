@@ -3,7 +3,7 @@
 import { AlertTriangleIcon, CalculatorIcon, CpuIcon, LayersIcon, SparklesIcon, TrendingDownIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 
-import { FilterChip, SampleMark, SectionNotice } from "@/components/marks";
+import { DataOriginMark, FilterChip, SectionNotice } from "@/components/marks";
 import { Money } from "@/components/money";
 import { PageIntro, Shell } from "@/components/page-intro";
 import { useCurrency } from "@/components/providers";
@@ -150,7 +150,7 @@ export function CalculatorView() {
                 <CalculatorIcon className="size-4 text-primary" aria-hidden="true" />
                 用量参数设置
               </p>
-              <SampleMark />
+              <DataOriginMark sample={model.sample} provenance={model.provenance} />
             </div>
 
             <Field label="1. 选择官方模型">
@@ -205,7 +205,7 @@ export function CalculatorView() {
                 <p className="text-xs font-semibold text-primary">月度成本估算结果</p>
                 <p className="mt-0.5 text-sm font-bold text-foreground">{model.model}</p>
               </div>
-              <SampleMark />
+              <DataOriginMark sample={model.sample} provenance={model.provenance} />
             </div>
 
             <div className={cn("grid gap-3", relay ? "sm:grid-cols-2" : "grid-cols-1")}>

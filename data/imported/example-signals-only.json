@@ -1,0 +1,76 @@
+{
+  "schemaVersion": "1.1.0",
+  "generatedAt": "2026-11-30T11:45:00.000Z",
+  "fx": {},
+  "channels": { "groups": [], "listings": [] },
+  "officialPrices": { "plans": [], "quotes": [] },
+  "officialApi": { "models": [], "plans": [] },
+  "relays": { "stations": [], "quotes": [] },
+  "signals": [
+    {
+      "id": "nodeseek:topic:https://www.nodeseek.com/post-1001-1",
+      "recordType": "topic",
+      "sourceSite": "nodeseek",
+      "sourceUrl": "https://www.nodeseek.com/post-1001-1",
+      "title": "【形状示例】Claude 拼车，不是真实报价",
+      "author": "shape-user",
+      "category": "carpool",
+      "publishedAt": "2026-11-30T01:00:00.000Z",
+      "collectedAt": "2026-11-30T11:45:00.000Z",
+      "moduleHint": "channels",
+      "confidence": "low",
+      "extracted": { "priceCny": 30, "currency": "CNY", "productText": "【形状示例】Claude 拼车，不是真实报价" },
+      "sample": false,
+      "provenance": {
+        "kind": "collected",
+        "sourceSite": "nodeseek",
+        "sourceUrl": "https://www.nodeseek.com/post-1001-1",
+        "collector": "lead-scraper",
+        "collectedAt": "2026-11-30T11:45:00.000Z",
+        "confidence": "low",
+        "note": "形状示例，不是抓下来的真实帖，也不是可买价"
+      }
+    },
+    {
+      "id": "v2ex:comment:https://www.v2ex.com/t/1002#2",
+      "recordType": "comment",
+      "sourceSite": "v2ex",
+      "sourceUrl": "https://www.v2ex.com/t/1002",
+      "title": "【形状示例】ChatGPT Plus 代充讨论",
+      "author": "shape-user",
+      "publishedAt": "2026-11-30T02:00:00.000Z",
+      "collectedAt": "2026-11-30T11:45:00.000Z",
+      "excerpt": "只是用来演示评论字段。",
+      "moduleHint": "channels",
+      "confidence": "low",
+      "sample": false,
+      "provenance": {
+        "kind": "collected",
+        "sourceSite": "v2ex",
+        "collector": "lead-scraper",
+        "collectedAt": "2026-11-30T11:45:00.000Z",
+        "confidence": "low",
+        "note": "形状示例，不是抓下来的真实评论"
+      }
+    },
+    {
+      "id": "linux.do:topic:https://linux.do/t/topic/1003",
+      "recordType": "topic",
+      "sourceSite": "linux.do",
+      "sourceUrl": "https://linux.do/t/topic/1003",
+      "title": "【形状示例】GPT 中转倍率讨论",
+      "collectedAt": "2026-11-30T11:45:00.000Z",
+      "moduleHint": "api-transit",
+      "confidence": "low",
+      "sample": false,
+      "provenance": {
+        "kind": "collected",
+        "sourceSite": "linux.do",
+        "collector": "lead-scraper",
+        "collectedAt": "2026-11-30T11:45:00.000Z",
+        "confidence": "low",
+        "note": "形状示例。中转倍率不能从这句标题里当成综合倍率"
+      }
+    }
+  ]
+}

@@ -52,7 +52,7 @@ npm run build
 
 ## API
 
-前缀是 `/api/v1`。响应都带 `schemaVersion: "1.0.0"`。示例源还会带 `sample: true`。
+前缀是 `/api/v1`。响应信封仍是 `schemaVersion: "1.0.0"`。示例模块带 `sample: true`。`PRICE_DATA_SOURCE=file` 可以读一份导入 JSON；空着的价格模块继续用夹具。论坛线索在 `/signals`，不进入最低价。细节见 [docs/DATA_SOURCES.md](docs/DATA_SOURCES.md)。
 
 | 方法 | 路径 | 说明 |
 | --- | --- | --- |
@@ -62,7 +62,8 @@ npm run build
 | GET | `/api/v1/relays` | 中转分组。`view=stations` 返回站点摘要 |
 | GET | `/api/v1/fx` | 唯一汇率和日期 |
 | GET | `/api/v1/meta` | 同步时间、条数、默认过滤和过期阈值 |
-| GET | `/api/v1/search?q=` | 跨模块搜索 |
+| GET | `/api/v1/search?q=` | 跨模块搜索。论坛线索标成研究项，不是可买商品 |
+| GET | `/api/v1/signals` | 论坛线索。`q`、`site`、`page`、`pageSize`。不是官方价 |
 | GET | `/api/v1/compare?product=chatgpt-plus` | 三列对照。`research=1` 让缺货和过期参与 |
 | GET | `/api/v1/items?ids=official-plan:op-chatgpt-plus,relay-quote:rq-chenghai-claude` | PK 数据，最多 3 个 |
 | GET | `/api/v1/export` | 接近公开价目 JSON 的示例导出 |
@@ -86,6 +87,7 @@ npm run build
 ## 结构
 
 - `data/fixtures/`：示例 JSON。店铺名和链接都是虚构的。
+- `data/imported/`：可选的导入文件。`latest.json` 不提交。
 - `src/lib/types.ts`：schema 1.0.0 的类型。
 - `src/lib/pricing.ts`：最低价、新鲜度、综合倍率、披露分和月费估算。
 - `src/lib/catalog.ts`：把夹具里的 `ageHours` 换成请求时刻的时间。

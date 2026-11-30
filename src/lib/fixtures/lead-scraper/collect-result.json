@@ -1,0 +1,25 @@
+{
+  "meta": { "finished_at": "2026-11-30T04:00:00.000Z" },
+  "records": [
+    {
+      "source": "linux.do",
+      "url": "https://linux.do/t/topic/3",
+      "kind": "topic",
+      "fields": {
+        "标题": "出 GPT 中转 倍率说明",
+        "作者": "shape-user",
+        "链接": "https://linux.do/t/topic/3",
+        "分类": "ai"
+      }
+    },
+    {
+      "source": "v2ex",
+      "url": "https://www.v2ex.com/t/vps-only",
+      "kind": "topic",
+      "fields": {
+        "标题": "LowEnd 独立服务器转让",
+        "链接": "https://www.v2ex.com/t/vps-only"
+      }
+    }
+  ]
+}
