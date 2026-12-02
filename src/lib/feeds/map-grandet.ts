@@ -126,7 +126,7 @@ export function mapGrandetBoard(
       const reference = row.exposure === "REFERENCE" || (row.reviewReasons?.length ?? 0) > 0 || (row.riskSignals?.length ?? 0) > 0;
       const observedAt = row.observedAt ?? board.evaluatedAt ?? collectedAt;
       quotes.push({
-        id: shortId("gdq", modelKey, unit, source, row.plan ?? "", String(row.rank ?? "")),
+        id: shortId("gdq", row.rowId || "", modelKey, row.modelName || "", unit, source, row.plan ?? "", String(row.rank ?? ""), String(row.input ?? ""), String(row.output ?? "")),
         relayId: stationId,
         stationName: row.operator || source,
         groupName: row.plan?.trim() || "默认分组",

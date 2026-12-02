@@ -25,7 +25,7 @@ const siteUrl = getSiteUrl();
 export const metadata: Metadata = {
   ...(siteUrl ? { metadataBase: siteUrl } : {}),
   title: { default: `${brand.name} · ${brand.nameEn}`, template: `%s · ${brand.name}` },
-  description: "比价雷达对照官方订阅、卡网、官方 API 和中转价格。不卖货、不收款。未接入真实数据源时，页面价格是示例数据。",
+  description: "比价雷达对照卡网库存、公开 API 现金价和中转额度。不卖货、不收款。官方地区月费没有合格来源时保持空白。示例数据会标 SAMPLE。",
   applicationName: brand.name,
   openGraph: {
     type: "website",

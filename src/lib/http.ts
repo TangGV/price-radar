@@ -34,7 +34,7 @@ export function jsonData<T>(data: T, sample = true, source = "mock", status = 20
 
 export async function jsonFromSource(source: PriceDataSource, module: PriceModule, data: unknown, status = 200): Promise<Response> {
   const health = await source.health();
-  return jsonData(data, source.responseSample(module), health.id, status);
+  return jsonData(data, await source.responseSample(module), health.id, status);
 }
 
 export function jsonError(error: unknown): Response {

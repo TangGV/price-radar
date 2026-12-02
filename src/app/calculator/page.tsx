@@ -7,8 +7,8 @@ import { breadcrumbJsonLd, jsonLdGraph } from "@/lib/jsonld";
 import { pageMetadata } from "@/lib/seo";
 
 export const metadata = pageMetadata({
-  title: "订阅与 token 成本估算",
-  description: "用示例单价估算 token 月费，或查看订阅额度的月费。估算不是账单，也不能当成可购买价格。",
+  title: "用量成本估算",
+  description: "用公开的每百万 token 现金价估算调用成本。额度价不会被折成官方现金价。估算不是账单。",
   path: "/calculator",
 });
 

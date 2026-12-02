@@ -215,14 +215,14 @@ function finishQuote(raw: RelayQuote, station: RelayStation | undefined, now: Da
 }
 
 export class CatalogPriceDataSource implements PriceDataSource {
-  constructor(private readonly load: (now: Date) => PriceCatalog) {}
+  constructor(private readonly load: (now: Date) => PriceCatalog | Promise<PriceCatalog>) {}
 
-  private read(now = new Date()): PriceCatalog {
-    return this.load(now);
+  private async read(now = new Date()): Promise<PriceCatalog> {
+    return await this.load(now);
   }
 
-  responseSample(module: PriceModule): boolean {
-    const cat = this.read();
+  async responseSample(module: PriceModule): Promise<boolean> {
+    const cat = await this.read();
     if (module === "meta" || module === "compare") {
       return Object.values(cat.modules).some((item) => item.sample);
     }
@@ -235,27 +235,27 @@ export class CatalogPriceDataSource implements PriceDataSource {
   }
 
   async health(): Promise<SourceHealth> {
-    const cat = this.read();
+    const cat = await this.read();
     const times = cat.listings.map((item) => item.updatedAt).filter((item): item is string => Boolean(item)).sort();
     return {
       ok: true,
       id: cat.sourceId,
       name: cat.sourceName,
       lastSyncedAt: cat.mode === "fixture-clock" ? times.at(-1) ?? cat.generatedAt : cat.generatedAt,
-      sample: this.responseSample("meta"),
-      mode: cat.mode === "collected-file" ? "collected-file" : "fixture-clock",
+      sample: await this.responseSample("meta"),
+      mode: cat.mode,
     };
   }
 
   async getFx() {
-    return this.read().fx;
+    return (await this.read()).fx;
   }
 
   async getMeta(): Promise<MetaPayload> {
-    const cat = this.read();
+    const cat = await this.read();
     return {
       schemaVersion: SCHEMA_VERSION,
-      sample: this.responseSample("meta"),
+      sample: await this.responseSample("meta"),
       source: await this.health(),
       policy: freshnessPolicy(),
       fx: cat.fx,
@@ -277,7 +277,7 @@ export class CatalogPriceDataSource implements PriceDataSource {
   }
 
   async listChannelGroups(query: ChannelQuery) {
-    const cat = this.read();
+    const cat = await this.read();
     const all = cat.listings.filter((item) => matchListing(item, query));
     const groups = cat.groups.filter((group) => {
       if (query.compareKey && group.compareKey !== query.compareKey) return false;
@@ -301,7 +301,7 @@ export class CatalogPriceDataSource implements PriceDataSource {
   }
 
   async listChannelListings(query: ListingQuery): Promise<Page<ChannelListing>> {
-    const cat = this.read();
+    const cat = await this.read();
     let items = cat.listings.filter((item) => matchListing(item, query) && query.shopKinds.includes(item.shopKind));
     if (!query.includeOos) items = items.filter((item) => item.stock === "in_stock");
     if (!query.includeStale) items = items.filter((item) => item.freshness === "fresh" || item.freshness === "aging");
@@ -314,7 +314,7 @@ export class CatalogPriceDataSource implements PriceDataSource {
   }
 
   async listOfficialPlans(query: OfficialPlanQuery): Promise<Page<OfficialPlanSummary>> {
-    const cat = this.read();
+    const cat = await this.read();
     const fx = cat.fx.rate;
     const plans = cat.plans.filter((plan) => {
       if (query.product?.length && !query.product.includes(plan.product)) return false;
@@ -355,7 +355,7 @@ export class CatalogPriceDataSource implements PriceDataSource {
   }
 
   async listOfficialQuotes(planId: string): Promise<OfficialQuote[]> {
-    const cat = this.read();
+    const cat = await this.read();
     if (!cat.plans.some((plan) => plan.id === planId)) throw new ApiError(404, "NOT_FOUND", "没有这个官方套餐");
     return cat.officialQuotes
       .filter((quote) => quote.planId === planId)
@@ -363,7 +363,7 @@ export class CatalogPriceDataSource implements PriceDataSource {
   }
 
   async listOfficialModels(query: ModelQuery): Promise<Page<OfficialModel>> {
-    const cat = this.read();
+    const cat = await this.read();
     const items = cat.models.filter((model) => {
       if (query.family?.length && !query.family.includes(model.family)) return false;
       return includesText(`${model.model} ${model.vendor} ${model.notes} ${model.provenance?.sourceSite ?? ""} ${model.priceLayer ?? ""}`, query.q ?? "");
@@ -373,13 +373,13 @@ export class CatalogPriceDataSource implements PriceDataSource {
   }
 
   async listCodingPlans(query: ModelQuery): Promise<Page<CodingPlan>> {
-    const cat = this.read();
+    const cat = await this.read();
     const items = cat.codingPlans.filter((plan) => includesText(`${plan.name} ${plan.vendor} ${plan.models.join(" ")}`, query.q ?? ""));
     return paginate(items, query.page, query.pageSize);
   }
 
   async listRelayQuotes(query: RelayQuoteQuery): Promise<Page<RelayQuote>> {
-    const cat = this.read();
+    const cat = await this.read();
     let items = cat.relayQuotes.filter((quote) => matchQuote(quote, query));
     if (!query.includeStale) items = items.filter((quote) => quote.freshness === "fresh" || quote.freshness === "aging");
     items.sort((a, b) => sortQuote(a, b, query.sort));
@@ -387,7 +387,7 @@ export class CatalogPriceDataSource implements PriceDataSource {
   }
 
   async listRelayStations(query: RelayQuoteQuery): Promise<Page<RelayStationSummary>> {
-    const cat = this.read();
+    const cat = await this.read();
     const quotes = cat.relayQuotes.filter((quote) => matchQuote(quote, query));
     const rows = cat.stations
       .filter((station) => {
@@ -402,7 +402,7 @@ export class CatalogPriceDataSource implements PriceDataSource {
   }
 
   async compare(product: string, research: boolean): Promise<CompareBoard> {
-    const cat = this.read();
+    const cat = await this.read();
     const meta = cat.compareProducts.find((item) => item.key === product);
     if (!meta) throw new ApiError(404, "NOT_FOUND", "没有这个对照商品");
     const fx = cat.fx;
@@ -477,7 +477,7 @@ export class CatalogPriceDataSource implements PriceDataSource {
   }
 
   async getItems(ids: string[]): Promise<Comparable[]> {
-    const cat = this.read();
+    const cat = await this.read();
     const items: Comparable[] = [];
     for (const id of ids.slice(0, 3)) {
       const found = toComparable(cat, id);
@@ -487,7 +487,7 @@ export class CatalogPriceDataSource implements PriceDataSource {
   }
 
   async search(q: string): Promise<SearchHit[]> {
-    const cat = this.read();
+    const cat = await this.read();
     const query = q.trim();
     if (!query) return [];
     const hits: SearchHit[] = [];
@@ -552,7 +552,7 @@ export class CatalogPriceDataSource implements PriceDataSource {
   }
 
   async exportSnapshot() {
-    const cat = this.read();
+    const cat = await this.read();
     const sample = cat.models.some((model) => model.sample) || cat.relayQuotes.some((quote) => quote.sample) || cat.modules.officialApi.sample || cat.modules.relays.sample;
     return {
       schemaVersion: SCHEMA_VERSION,

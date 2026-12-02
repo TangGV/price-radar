@@ -9,6 +9,7 @@ export default function robots(): MetadataRoute.Robots {
       allow: "/",
       disallow: ["/api/"],
     },
-    ...(getSiteUrl() ? { sitemap: absoluteUrl("/sitemap.xml") } : {}),
+    sitemap: absoluteUrl("/sitemap.xml"),
+    host: getSiteUrl().origin,
   };
 }

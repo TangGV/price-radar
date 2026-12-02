@@ -18,10 +18,10 @@ npm run dev
 公开部署前设置站点地址，用来生成 canonical、Open Graph、Twitter 和 sitemap 的绝对链接。分享图在 `/og`（1200×630）。未设置时，canonical 和 sitemap 使用站内路径，页面不会写入 `localhost` 图片地址。
 
 ```bash
-NEXT_PUBLIC_SITE_URL=https://example.com npm run build
+NEXT_PUBLIC_SITE_URL=https://aiprice.aigcfast.com npm run build
 ```
 
-把 `https://example.com` 换成实际域名，不要带路径。未设置或格式不对时，`getSiteUrl()` 返回空。
+未设置时，canonical、Open Graph 和 sitemap 使用 `https://aiprice.aigcfast.com`。localhost 不会被当成正式域名。生产库、迁移和 systemd 见 [docs/DEPLOY.md](docs/DEPLOY.md)。
 
 ```bash
 npm test
@@ -101,7 +101,7 @@ PRICE_DATA_SOURCE=public npm run dev
 - `src/lib/mock-source.ts`：`PriceDataSource` 的示例实现。
 - `src/app/api/v1/`：页面已经在用的 Route Handlers。
 
-- `src/lib/seo.ts`：canonical、Open Graph 和站点地址。`NEXT_PUBLIC_SITE_URL` 未设置时不编造正式域名。
+- `src/lib/seo.ts`：canonical、Open Graph 和站点地址。默认正式域名是 `https://aiprice.aigcfast.com`。
 - `src/app/robots.ts`、`src/app/sitemap.ts`、`src/app/og/route.tsx`：爬虫规则、站点地图和 1200×630 分享图。
 
 换数据源的步骤写在 [docs/DATA_SOURCES.md](docs/DATA_SOURCES.md)。

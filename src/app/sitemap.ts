@@ -1,15 +1,13 @@
 import type { MetadataRoute } from "next";
 
-import { indexablePaths } from "@/lib/public-catalog";
+import { sitemapEntries } from "@/lib/collected-index";
 import { absoluteUrl } from "@/lib/seo";
 
-const contentDate = "2026-11-30";
-
 export default function sitemap(): MetadataRoute.Sitemap {
-  return indexablePaths().map((entry) => ({
+  return sitemapEntries().map((entry) => ({
     url: absoluteUrl(entry.path),
-    lastModified: contentDate,
-    changeFrequency: entry.path === "/" ? "weekly" : "monthly",
+    lastModified: entry.lastModified ?? "2026-11-30",
+    changeFrequency: entry.path === "/" ? "daily" : "daily",
     priority: entry.priority,
   }));
 }

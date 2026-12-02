@@ -7,8 +7,8 @@ import { breadcrumbJsonLd, jsonLdGraph } from "@/lib/jsonld";
 import { pageMetadata } from "@/lib/seo";
 
 export const metadata = pageMetadata({
-  title: "对标说明",
-  description: "说明比价雷达参照了哪些公开比价站，保留了哪些口径，又改了什么。不是合作或背书页面。",
+  title: "公开来源说明",
+  description: "说明比价雷达参照了哪些公开价格站，以及哪些数字来自它们的 JSON。本站品牌是比价雷达，不是这些站点。",
   path: "/benchmarks",
 });
 

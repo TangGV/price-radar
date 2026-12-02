@@ -27,7 +27,7 @@ export async function generateMetadata({ params }: { params: Promise<{ groupId: 
       ? `${group.subtitle} 报价来自公开卡网 feed，不是官方订阅标价，也不能在本站下单。`
       : `${group.subtitle} 报价来自示例夹具，不是实时库存，也不能在本站下单。`,
     path: `/channels/${group.id}`,
-    index: !collected,
+    index: Boolean(collected),
   });
 }
 

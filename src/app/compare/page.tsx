@@ -7,8 +7,8 @@ import { breadcrumbJsonLd, jsonLdGraph } from "@/lib/jsonld";
 import { pageMetadata } from "@/lib/seo";
 
 export const metadata = pageMetadata({
-  title: "官方、可靠渠道与任意渠道",
-  description: "把官方地区价、口径较清楚的代充，以及任意有货报价并排。任意渠道往往包含成品号。数字来自示例数据，不是收银台。",
+  title: "三列价格对照",
+  description: "并排看官方订阅标价、写明质保的代充，以及任意有货报价。没有合格官方月费时，官方那一列留空，不用卡网价代替。",
   path: "/compare",
 });
 

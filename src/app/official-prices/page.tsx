@@ -7,8 +7,8 @@ import { breadcrumbJsonLd, jsonLdGraph } from "@/lib/jsonld";
 import { pageMetadata } from "@/lib/seo";
 
 export const metadata = pageMetadata({
-  title: "官方订阅地区价",
-  description: "对照 ChatGPT、Claude、Gemini、Grok 在官网、App Store 和 Google Play 的地区标价，并换成人民币。示例汇率不是实时牌价，也不能在这里付款。",
+  title: "官方订阅标价",
+  description: "这里只收录厂商自己的订阅标价。目前没有合格来源，所以列表是空的。卡网代充价不会写进这一页。",
   path: "/official-prices",
 });
 

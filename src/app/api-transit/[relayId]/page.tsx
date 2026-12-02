@@ -27,7 +27,7 @@ export async function generateMetadata({ params }: { params: Promise<{ relayId: 
       ? `${relay.name} 的渠道或额度报价来自公开 JSON。额度不是现金，也不是充值入口。`
       : `${relay.name} 的中转分组示例，用来看倍率和披露是否完整。不是充值入口，也不是该站的官方页面。`,
     path: `/api-transit/${relay.id}`,
-    index: !collected,
+    index: Boolean(collected),
   });
 }
 

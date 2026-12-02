@@ -24,6 +24,36 @@ export const homeFaqs = [
   },
 ] as const;
 
+export function organizationJsonLd() {
+  const url = absoluteUrl("/");
+  return {
+    "@type": "Organization",
+    name: brand.name,
+    alternateName: brand.nameEn,
+    url,
+    description: "比价雷达整理公开价格信息，不卖货、不收款、不代充。",
+  };
+}
+
+export function datasetJsonLd() {
+  return {
+    "@type": "Dataset",
+    name: "比价雷达公开价格目录",
+    description:
+      "汇总 priceai.cc、llmpricing.dev、zicq.com 和 grandet.ai 的公开 JSON。卡网库存不是官方订阅月费。OpenRouter 同步价不是厂商一手价目。USD_CREDIT 与 CNY_CREDIT 是额度，不是美元现金。",
+    url: absoluteUrl("/official-api"),
+    inLanguage: "zh-CN",
+    creator: { "@type": "Organization", name: brand.name, alternateName: brand.nameEn, url: absoluteUrl("/") },
+    isBasedOn: [
+      "https://data.priceai.cc/latest.json",
+      "https://llmpricing.dev/api/models.json",
+      "https://zicq.com/data/llm-rankings.json",
+      "https://grandet.ai/public-data/price-finder.json",
+    ],
+    license: "https://creativecommons.org/licenses/by/4.0/",
+  };
+}
+
 export function websiteJsonLd() {
   const url = absoluteUrl("/");
   return {

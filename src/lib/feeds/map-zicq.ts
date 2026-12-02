@@ -39,7 +39,7 @@ export function mapZicqRankings(file: ZicqRankings, collectedAt: string): Offici
     if (!name) continue;
     const key = item.slug || item.id || name;
     models.push({
-      id: shortId("zicq", key),
+      id: shortId("zicq", key, name),
       vendor: (item.provider || "OpenRouter").replace(/^~/, ""),
       family: familyFromText(`${item.provider ?? ""} ${name}`),
       model: name,

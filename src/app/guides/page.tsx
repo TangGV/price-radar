@@ -8,8 +8,8 @@ import { breadcrumbJsonLd, jsonLdGraph } from "@/lib/jsonld";
 import { pageMetadata } from "@/lib/seo";
 
 export const metadata = pageMetadata({
-  title: "购买前的路径说明",
-  description: "解释官方订阅、卡网、官方 API 和中转怎么选，以及成品号和质保风险。不提供代充或绕过风控的步骤。",
+  title: "价格口径说明",
+  description: "解释卡网、API 现金价、额度和质保各是什么。不提供代充、登录或改变付款环境的步骤。",
   path: "/guides",
 });
 

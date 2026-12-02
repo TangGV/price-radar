@@ -14,7 +14,9 @@
 
 | 变量 | 作用 |
 | --- | --- |
-| `PRICE_DATA_SOURCE` | `mock`（默认）、`public` / `file`，或 `http` |
+| `PRICE_DATA_SOURCE` | `mock`（默认）、`public` / `file`、`postgres`，或 `http` |
+| `DATABASE_URL` | `postgres` 模式必填。采集时若已设置，会把目录和价格历史写入 PostgreSQL |
+| `REDIS_URL` | 可选。只缓存目录，键前缀默认 `aiprice:`。不能代替数据库 |
 | `PRICE_COLLECTED_PATH` | `public` / `file` 读取的目录，默认 `data/collected/latest.json` |
 | `PRICE_DATA_IMPORT_PATH` | 同上，二选一 |
 | `PRICE_DATA_SOURCE_URL` | `http` 模式的上游源，例如 `https://prices.example.com` |

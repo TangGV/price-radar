@@ -449,7 +449,7 @@ export interface SourceHealth {
   name: string;
   lastSyncedAt: string;
   sample: boolean;
-  mode: "fixture-clock" | "remote" | "collected-file";
+  mode: "fixture-clock" | "remote" | "collected-file" | "postgres";
 }
 
 export interface MetaPayload {
@@ -588,5 +588,5 @@ export interface PriceDataSource {
   search(q: string): Promise<SearchHit[]>;
   submitReport(input: ReportInput): Promise<ListingReport>;
   exportSnapshot(): Promise<ExportSnapshot>;
-  responseSample(module: PriceModule): boolean;
+  responseSample(module: PriceModule): Promise<boolean>;
 }

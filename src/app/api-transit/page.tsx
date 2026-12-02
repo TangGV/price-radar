@@ -7,8 +7,8 @@ import { breadcrumbJsonLd, jsonLdGraph } from "@/lib/jsonld";
 import { pageMetadata } from "@/lib/seo";
 
 export const metadata = pageMetadata({
-  title: "中转 API 倍率对照",
-  description: "按模型分组对照充值倍率、模型倍率和综合倍率，并标出未披露字段。这里不出售 API 额度。示例倍率不能当成可充值价格。",
+  title: "中转 API 与额度价",
+  description: "最低渠道按每百万 token 的美元标价单列。USD_CREDIT 和 CNY_CREDIT 是站内额度，不能当成更便宜的官方美元现金价。",
   path: "/api-transit",
 });
 

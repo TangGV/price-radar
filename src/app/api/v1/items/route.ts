@@ -12,7 +12,7 @@ export async function GET(request: Request) {
     const source = getPriceDataSource();
     const items = await source.getItems(ids);
     const health = await source.health();
-    const sample = items.length ? items.some((item) => item.sample) : source.responseSample("meta");
+    const sample = items.length ? items.some((item) => item.sample) : await source.responseSample("meta");
     return jsonData({ items }, sample, health.id);
   } catch (error) {
     return jsonError(error);

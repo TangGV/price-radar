@@ -11,7 +11,7 @@ npm run collect
 PRICE_DATA_SOURCE=public npm run dev
 ```
 
-`npm run collect` 把规范化结果写到 `data/collected/latest.json`。原始响应缓存在 `data/collected/cache/`（不提交）。`public` 和 `file` 都读这份目录。文件缺失时接口报错，不会用夹具填上。
+`npm run collect` 把规范化结果写到 `data/collected/latest.json`。设置了 `DATABASE_URL` 时，同一次采集会把来源、商品、库存、报价、汇率和价格历史写入 PostgreSQL。原始响应缓存在 `data/collected/cache/`（不提交）。`public` / `file` 读 JSON；生产用 `PRICE_DATA_SOURCE=postgres`。见 [DEPLOY.md](DEPLOY.md)。JSON 文件缺失时，文件模式会报错，不会用夹具填上。
 
 | 变量 | 默认 | 作用 |
 | --- | --- | --- |

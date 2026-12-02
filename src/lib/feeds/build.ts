@@ -105,8 +105,7 @@ export function buildCollectedCatalog(input: BuildInput): CollectedDocument {
   }
 
   assertSeparated(models, quotes, warnings);
-
-  return {
+  return dedupeCollectedDocument({
     schemaVersion: "1.1.0",
     generatedAt: input.generatedAt,
     attributions: ATTRIBUTIONS,
@@ -116,7 +115,26 @@ export function buildCollectedCatalog(input: BuildInput): CollectedDocument {
     channels: { groups, listings },
     officialApi: { models },
     relays: { stations: [...stations.values()], quotes },
+  });
+}
+
+export function dedupeCollectedDocument(doc: CollectedDocument): CollectedDocument {
+  return {
+    ...doc,
+    channels: { groups: uniqueIds(doc.channels.groups), listings: uniqueIds(doc.channels.listings) },
+    officialApi: { models: uniqueIds(doc.officialApi.models) },
+    relays: { stations: uniqueIds(doc.relays.stations), quotes: uniqueIds(doc.relays.quotes) },
   };
+}
+
+function uniqueIds<T extends { id: string }>(rows: T[]): T[] {
+  const seen = new Map<string, number>();
+  return rows.map((row) => {
+    const count = seen.get(row.id) ?? 0;
+    seen.set(row.id, count + 1);
+    if (count === 0) return row;
+    return { ...row, id: `${row.id.slice(0, 74)}-${count}` };
+  });
 }
 
 function assertSeparated(models: OfficialModel[], quotes: RelayQuote[], warnings: string[]) {

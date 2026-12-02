@@ -48,8 +48,8 @@ const PATHS = [
     href: "/official-prices",
     index: "02",
     title: "官方订阅",
-    tag: "低价区 + 支付门槛",
-    body: "官网、App Store 与 Google Play 地区标价，统一汇率折算并标注境外卡/地区门槛。",
+    tag: "没有合格来源时留空",
+    body: "只放厂商自己的订阅标价。没有合格来源时这一页是空的，不用卡网代充价填上。",
     icon: GlobeIcon,
     accent: "text-sky-600 bg-sky-500/12 dark:text-sky-400",
   },
@@ -115,7 +115,7 @@ export function HomeView() {
               看透
             </h1>
             <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground sm:text-[15px]">
-              把官方地区价、卡网代充、官方 API 和中转站放在同一把尺子下核对——自动拦截缺货假低价、过期标价与未披露陷阱。
+              把卡网库存、公开 API 现金价和中转额度放在一起看。官方订阅月费没有合格来源时留空，额度价也不当成美元现金。
             </p>
           </div>
 

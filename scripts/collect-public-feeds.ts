@@ -45,6 +45,15 @@ async function main() {
   const tmp = `${outFile}.tmp`;
   fs.writeFileSync(tmp, JSON.stringify(doc));
   fs.renameSync(tmp, outFile);
+  if (process.env.DATABASE_URL?.trim()) {
+    const { upsertCollectedDocument } = await import("../src/lib/db/upsert");
+    const saved = await upsertCollectedDocument(doc);
+    console.log(`postgres upserted run=${saved.runId} history=${saved.historyInserted}`);
+  } else if (process.env.PRICE_COLLECT_REQUIRE_DB === "1") {
+    throw new Error("PRICE_COLLECT_REQUIRE_DB=1 但没有 DATABASE_URL。采集结果不能只留在 Redis 或内存里。");
+  } else {
+    console.log("DATABASE_URL 未设置，只写了 JSON 快照。");
+  }
   console.log(
     JSON.stringify(
       {
@@ -188,7 +197,12 @@ function positiveInt(value: string | undefined, fallback: number): number {
   return Math.floor(parsed);
 }
 
-main().catch((error) => {
-  console.error(error);
-  process.exit(1);
-});
+main()
+  .catch((error) => {
+    console.error(error);
+    process.exitCode = 1;
+  })
+  .finally(async () => {
+    const { closePool } = await import("../src/lib/db/pool");
+    await closePool();
+  });
