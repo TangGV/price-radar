@@ -17,7 +17,7 @@ import {
   WARRANTY_LABEL,
   formatPercent,
 } from "@/lib/labels";
-import type { Freshness, PayBarrier, QualityTier, StockStatus, UpstreamType, WarrantyScope } from "@/lib/types";
+import type { ApiPriceLayer, Freshness, PayBarrier, Provenance, QualityTier, QuotedAmount, StockStatus, UpstreamType, WarrantyScope } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 const freshnessTone: Record<Freshness, string> = {
@@ -50,6 +50,52 @@ export function FreshnessBadge({ freshness, compact = false }: { freshness: Fres
       {freshness === "stale" && !compact ? "已过期 · 勿当可买价" : FRESH_LABEL[freshness]}
     </span>
   );
+}
+
+export function ProvenanceBadge({ provenance, className }: { provenance?: Provenance; className?: string }) {
+  if (!provenance || provenance.kind === "sample") return null;
+  const when = provenance.observedAt ? provenance.observedAt.slice(0, 16).replace("T", " ") : "";
+  return (
+    <span
+      title={provenance.note}
+      className={cn(
+        "inline-flex items-center rounded-md border border-sky-500/30 bg-sky-500/10 px-1.5 py-0.5 text-[10px] font-semibold text-sky-800 dark:text-sky-200",
+        className,
+      )}
+    >
+      采集 · {provenance.sourceSite ?? "公开来源"}
+      {when ? ` · ${when}Z` : ""}
+    </span>
+  );
+}
+
+export function DataMark({ sample, provenance, className }: { sample: boolean; provenance?: Provenance; className?: string }) {
+  if (sample) return <SampleMark className={className} />;
+  return <ProvenanceBadge provenance={provenance} className={className} />;
+}
+
+const LAYER_LABEL: Record<ApiPriceLayer, string> = {
+  sample: "示例",
+  official_cash: "厂商现金价",
+  inference_cash: "推理云现金价",
+  openrouter_sync: "OpenRouter 同步价",
+};
+
+export function PriceLayerBadge({ layer }: { layer?: ApiPriceLayer }) {
+  if (!layer || layer === "sample") return null;
+  return (
+    <span className="inline-flex items-center rounded-md border border-violet-500/30 bg-violet-500/10 px-1.5 py-0.5 text-[10px] font-semibold text-violet-800 dark:text-violet-200">
+      {LAYER_LABEL[layer]}
+    </span>
+  );
+}
+
+export function formatQuoted(quote: QuotedAmount | null | undefined): string {
+  if (!quote) return "未披露";
+  if (quote.unit === "usd_per_mtok") return `$${quote.amount} / 1M`;
+  if (quote.unit === "cny_per_mtok") return `¥${quote.amount} / 1M`;
+  if (quote.unit === "usd_credit") return `${quote.amount} USD_CREDIT`;
+  return `${quote.amount} CNY_CREDIT`;
 }
 
 export function SampleMark({ className }: { className?: string }) {

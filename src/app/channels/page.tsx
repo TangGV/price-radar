@@ -7,8 +7,8 @@ import { breadcrumbJsonLd, jsonLdGraph } from "@/lib/jsonld";
 import { pageMetadata } from "@/lib/seo";
 
 export const metadata = pageMetadata({
-  title: "卡网订阅比价",
-  description: "对照第三方卡网里的会员、成品号和 CDK。默认只看平台店，最低价只算有货且未过期的示例报价。本站不代充、不收款。",
+  title: "卡网订阅库存",
+  description: "第三方卡网的代充、成品号和 CDK 标价。这是库存价，不是官方订阅月费，也不能在本站下单。示例行会标 SAMPLE。",
   path: "/channels",
 });
 

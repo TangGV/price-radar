@@ -6,11 +6,12 @@ import { useParams, useSearchParams } from "next/navigation";
 
 import {
   AvailabilityStat,
+  DataMark,
   DisclosureMeter,
   FreshnessBadge,
-  SampleMark,
   TierBadge,
   UpstreamBadge,
+  formatQuoted,
 } from "@/components/marks";
 import { PageIntro, Shell } from "@/components/page-intro";
 import { ReportDialog } from "@/components/report-dialog";
@@ -26,7 +27,7 @@ export function RelayDetail() {
   const sp = useSearchParams();
   const focus = sp.get("quote");
   const station = useApi<Page<RelayStationSummary>>(params.relayId ? `/api/v1/relays?view=stations&relayId=${params.relayId}&includeStale=1&pageSize=5` : null);
-  const quotes = useApi<Page<RelayQuote>>(params.relayId ? `/api/v1/relays?relayId=${params.relayId}&includeStale=1&pageSize=50` : null);
+  const quotes = useApi<Page<RelayQuote>>(params.relayId ? `/api/v1/relays?relayId=${params.relayId}&includeStale=1&pageSize=100` : null);
   const info = station.data?.items[0];
   const known = params.relayId ? findRelay(params.relayId) : null;
 
@@ -115,9 +116,19 @@ export function RelayDetail() {
                   </div>
                   <p className="mt-1 text-xs text-muted-foreground">{quote.modelName}</p>
                 </div>
-                <SampleMark />
+                <DataMark sample={quote.sample} provenance={quote.provenance} />
               </div>
 
+              {quote.quoteKind && quote.quoteKind !== "blended_ratio" ? (
+                <div className="mt-4 rounded-xl border border-amber-500/30 bg-amber-500/8 px-4 py-3">
+                  <p className="text-[11px] font-medium text-amber-900 dark:text-amber-200">
+                    {quote.quoteKind === "channel_usd_per_mtok" ? "最低渠道标价 · 不是综合倍率" : "站内额度 · 不是现金，不能和美元官价比谁更便宜"}
+                  </p>
+                  <p className="num mt-1 text-sm font-bold text-foreground">入 {formatQuoted(quote.inputQuote)}</p>
+                  <p className="num text-sm font-semibold text-foreground">出 {formatQuoted(quote.outputQuote)}</p>
+                  <p className="num text-xs text-muted-foreground">缓存读 {formatQuoted(quote.cacheReadQuote)} / 写 {formatQuoted(quote.cacheWriteQuote)}</p>
+                </div>
+              ) : (
               <div className="mt-4 flex flex-wrap items-baseline justify-between gap-3 rounded-xl border border-primary/20 bg-primary/[0.04] px-4 py-3">
                 <div>
                   <p className="text-[11px] font-medium text-muted-foreground">综合倍率</p>
@@ -138,6 +149,7 @@ export function RelayDetail() {
                   </p>
                 </div>
               </div>
+              )}
 
               <div className="mt-3.5 grid grid-cols-2 gap-2.5">
                 <div className="kpi-tile">

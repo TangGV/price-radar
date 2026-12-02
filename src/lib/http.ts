@@ -1,4 +1,4 @@
-import { SCHEMA_VERSION, type SchemaVersion } from "./types";
+import { SCHEMA_VERSION, type PriceDataSource, type PriceModule, type SchemaVersion } from "./types";
 
 export class ApiError extends Error {
   constructor(
@@ -30,6 +30,11 @@ export function jsonData<T>(data: T, sample = true, source = "mock", status = 20
     status,
     headers: { "X-Schema-Version": SCHEMA_VERSION, "Cache-Control": "no-store" },
   });
+}
+
+export async function jsonFromSource(source: PriceDataSource, module: PriceModule, data: unknown, status = 200): Promise<Response> {
+  const health = await source.health();
+  return jsonData(data, await source.responseSample(module), health.id, status);
 }
 
 export function jsonError(error: unknown): Response {

@@ -42,3 +42,7 @@ next-env.d.ts
 
 # runtime reports
 .data/
+
+# raw public-feed cache; normalized catalog is data/collected/latest.json
+data/collected/cache/
+data/collected/latest.json.tmp

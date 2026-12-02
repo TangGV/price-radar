@@ -3,7 +3,8 @@
 import { AlertTriangleIcon, CalculatorIcon, CpuIcon, LayersIcon, ScaleIcon } from "lucide-react";
 import Link from "next/link";
 
-import { FilterChip, FreshnessBadge, SampleMark } from "@/components/marks";
+import { DataMark, FilterChip, FreshnessBadge, PriceLayerBadge, SectionNotice } from "@/components/marks";
+import { PageBar } from "@/components/pager";
 import { Money, useNow } from "@/components/money";
 import { PageIntro, Shell } from "@/components/page-intro";
 import { ErrorBlock, LoadingBlock } from "@/components/states";
@@ -11,20 +12,22 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useApi } from "@/components/use-api";
 import { useQueryPatch } from "@/components/use-query";
 import { MODEL_FAMILY_LABEL, formatWhen } from "@/lib/labels";
-import type { CodingPlan, ModelFamily, OfficialModel, Page } from "@/lib/types";
+import type { CodingPlan, MetaPayload, ModelFamily, OfficialModel, Page } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-const FAMILIES: ModelFamily[] = ["claude", "gpt", "gemini", "grok", "domestic"];
+const FAMILIES: ModelFamily[] = ["claude", "gpt", "gemini", "grok", "domestic", "other"];
 
 export function OfficialApiView() {
   const { sp, set } = useQueryPatch();
   const now = useNow();
   const tab = sp.get("tab") === "plans" ? "plans" : "models";
   const family = sp.get("family") ?? "";
-  const modelParams = new URLSearchParams({ pageSize: "50" });
+  const page = Math.max(1, Number(sp.get("page") ?? "1") || 1);
+  const modelParams = new URLSearchParams({ pageSize: "50", page: String(page) });
   if (family) modelParams.set("family", family);
   const models = useApi<Page<OfficialModel>>(tab === "models" ? `/api/v1/official-api?${modelParams}` : null);
   const plans = useApi<Page<CodingPlan>>(tab === "plans" ? "/api/v1/official-api?view=plans&pageSize=50" : null);
+  const meta = useApi<MetaPayload>("/api/v1/meta");
 
   return (
     <Shell>
@@ -72,6 +75,13 @@ export function OfficialApiView() {
             ))}
           </div>
 
+          {meta.data?.modules.officialApi.mode === "collected" ? (
+            <SectionNotice tone="info" title="现金价按来源分行">
+              厂商现金价、推理云现金价和 OpenRouter 同步价不会合并成一条官方价。最低渠道价在中转页。Coding Plan 没有公开 feed，这一页保持空白。
+              {meta.data.attributions.length ? <span className="mt-1 block">{meta.data.attributions.filter((item) => item.includes("LLM Pricing") || item.includes("ZICQ") || item.includes("Grandet")).join(" ")}</span> : null}
+            </SectionNotice>
+          ) : null}
+
           {models.status === "loading" ? <LoadingBlock /> : null}
           {models.status === "error" ? <ErrorBlock message={models.error || "加载失败"} onRetry={models.reload} /> : null}
 
@@ -85,7 +95,8 @@ export function OfficialApiView() {
                         {MODEL_FAMILY_LABEL[model.family]}
                       </span>
                       <span className="text-xs text-muted-foreground">{model.vendor}</span>
-                      <SampleMark />
+                      <PriceLayerBadge layer={model.priceLayer} />
+                      <DataMark sample={model.sample} provenance={model.provenance} />
                     </div>
                     <h2 className="mt-1.5 text-lg font-bold tracking-tight text-foreground">{model.model}</h2>
                   </div>
@@ -130,9 +141,22 @@ export function OfficialApiView() {
               </article>
             ))}
           </div>
+          {models.data ? (
+            <PageBar
+              page={models.data.page}
+              pageSize={models.data.pageSize}
+              total={models.data.total}
+              onPage={(next) => set({ page: next <= 1 ? null : String(next) }, true)}
+            />
+          ) : null}
         </TabsContent>
 
         <TabsContent value="plans" className="mt-0 space-y-4">
+          {meta.data?.modules.codingPlans.mode === "empty" ? (
+            <SectionNotice tone="warn" title="订阅额度还是空的">
+              {meta.data.modules.codingPlans.note}
+            </SectionNotice>
+          ) : null}
           {plans.status === "loading" ? <LoadingBlock /> : null}
           {plans.status === "error" ? <ErrorBlock message={plans.error || "加载失败"} onRetry={plans.reload} /> : null}
 
@@ -152,7 +176,7 @@ export function OfficialApiView() {
                     </div>
                     <h2 className="mt-2 text-lg font-bold tracking-tight text-foreground">{plan.name}</h2>
                   </div>
-                  <SampleMark />
+                  <DataMark sample={plan.sample} provenance={plan.provenance} />
                 </div>
 
                 <div className="mt-3 flex items-baseline gap-1.5">

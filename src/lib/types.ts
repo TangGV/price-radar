@@ -16,7 +16,52 @@ export type WarrantyScope = "subscription" | "ban" | "first_login" | "none" | "u
 
 export type ProductFamily = "chatgpt" | "claude" | "gemini" | "grok" | "kiro" | "other";
 
-export type ModelFamily = "claude" | "gpt" | "gemini" | "grok" | "domestic";
+export type ModelFamily = "claude" | "gpt" | "gemini" | "grok" | "domestic" | "other";
+
+export type DataKind = "sample" | "collected" | "official" | "manual";
+
+export type Confidence = "low" | "medium" | "high";
+
+/** 额度单位不能写成 USD/CNY 现金。 */
+export type QuoteUnit = "usd_per_mtok" | "cny_per_mtok" | "usd_credit" | "cny_credit";
+
+export type ApiPriceLayer = "sample" | "official_cash" | "inference_cash" | "openrouter_sync";
+
+export type RelayQuoteKind = "blended_ratio" | "usd_credit" | "cny_credit" | "channel_usd_per_mtok";
+
+export type PriceModule =
+  | "channels"
+  | "official-prices"
+  | "official-api"
+  | "official-api-plans"
+  | "relays"
+  | "fx"
+  | "meta"
+  | "compare";
+
+export interface Provenance {
+  kind: DataKind;
+  sourceSite?: string;
+  sourceUrl?: string;
+  collector?: string;
+  /** 上游观察到这条价格的时间。 */
+  observedAt?: string;
+  /** 本站写入目录的时间。 */
+  collectedAt?: string;
+  confidence?: Confidence;
+  note?: string;
+}
+
+export interface QuotedAmount {
+  amount: number;
+  unit: QuoteUnit;
+}
+
+export interface ModuleStatus {
+  mode: "mock" | "collected" | "empty";
+  sample: boolean;
+  note?: string;
+}
 
 export type StoreChannel = "official_site" | "app_store" | "google_play";
 
@@ -102,7 +147,8 @@ export interface ChannelListing {
   warrantyScope: WarrantyScope;
   warrantyDays: number | null;
   freshness: Freshness;
-  sample: true;
+  sample: boolean;
+  provenance?: Provenance;
 }
 
 export interface QuoteRef {
@@ -133,6 +179,8 @@ export interface ChannelGroupSummary extends ChannelGroup {
   cheaperExcluded: ExcludedCheaper[];
   selfHostedCheaperHidden: boolean;
   lowestWarrantyWeak: boolean;
+  sample: boolean;
+  provenance?: Provenance;
 }
 
 export interface OfficialPlan {
@@ -144,7 +192,8 @@ export interface OfficialPlan {
   cycle: "monthly" | "annual";
   usBaselineUsd: number;
   sourceUrl: string;
-  sample: true;
+  sample: boolean;
+  provenance?: Provenance;
 }
 
 export interface OfficialQuote {
@@ -162,7 +211,8 @@ export interface OfficialQuote {
   sourceUrl: string;
   eligible: boolean;
   note: string;
-  sample: true;
+  sample: boolean;
+  provenance?: Provenance;
 }
 
 export interface OfficialPlanSummary extends OfficialPlan {
@@ -196,7 +246,11 @@ export interface OfficialModel {
   freshness: Freshness;
   sourceUrl: string;
   notes: string;
-  sample: true;
+  /** 同一模型的不同来源各占一行，不合并。 */
+  priceLayer?: ApiPriceLayer;
+  host?: string | null;
+  sample: boolean;
+  provenance?: Provenance;
 }
 
 export interface CodingPlan {
@@ -212,7 +266,8 @@ export interface CodingPlan {
   updatedAt: string | null;
   freshness: Freshness;
   sourceUrl: string;
-  sample: true;
+  sample: boolean;
+  provenance?: Provenance;
 }
 
 export interface RelayStation {
@@ -223,7 +278,8 @@ export interface RelayStation {
   minTopupCny: number | null;
   refundPolicy: string | null;
   balanceExpiry: string | null;
-  sample: true;
+  sample: boolean;
+  provenance?: Provenance;
 }
 
 export interface RelayQuote {
@@ -250,7 +306,16 @@ export interface RelayQuote {
   disclosureScore: number;
   missingFields: string[];
   tier: QualityTier;
-  sample: true;
+  /**
+   * 缺省是综合倍率。额度价和最低渠道价必须显式标明，并且 blendedRatio 保持为空。
+   */
+  quoteKind?: RelayQuoteKind;
+  inputQuote?: QuotedAmount | null;
+  outputQuote?: QuotedAmount | null;
+  cacheReadQuote?: QuotedAmount | null;
+  cacheWriteQuote?: QuotedAmount | null;
+  sample: boolean;
+  provenance?: Provenance;
 }
 
 export interface RelayStationSummary extends RelayStation {
@@ -273,6 +338,8 @@ export interface CompareColumn<T> {
   item: T | null;
   priceCny: number | null;
   priceUsd: number | null;
+  sample: boolean;
+  unavailableReason?: string;
 }
 
 export interface CompareBoard {
@@ -315,7 +382,7 @@ export interface CompareBoard {
     updatedAt: string | null;
   }>;
   excludedCheaper: Array<{ priceCny: number; reasons: string[]; listingId: string; productTitle: string }>;
-  sample: true;
+  sample: boolean;
 }
 
 export interface Metric {
@@ -335,7 +402,8 @@ export interface Comparable {
   freshness: Freshness;
   updatedAt: string | null;
   metrics: Metric[];
-  sample: true;
+  sample: boolean;
+  provenance?: Provenance;
 }
 
 export interface SearchHit {
@@ -381,7 +449,7 @@ export interface SourceHealth {
   name: string;
   lastSyncedAt: string;
   sample: boolean;
-  mode: "fixture-clock" | "remote";
+  mode: "fixture-clock" | "remote" | "collected-file" | "postgres";
 }
 
 export interface MetaPayload {
@@ -408,6 +476,15 @@ export interface MetaPayload {
     };
   };
   disclaimer: string;
+  modules: {
+    channels: ModuleStatus;
+    officialPrices: ModuleStatus;
+    officialApi: ModuleStatus;
+    codingPlans: ModuleStatus;
+    relays: ModuleStatus;
+    fx: ModuleStatus;
+  };
+  attributions: string[];
 }
 
 export interface Page<T> {
@@ -419,7 +496,7 @@ export interface Page<T> {
 
 export interface ExportSnapshot {
   schemaVersion: SchemaVersion;
-  sample: true;
+  sample: boolean;
   generatedAt: string;
   fx: FxQuote;
   officialModels: Array<{
@@ -487,10 +564,25 @@ export interface RelayQuoteQuery {
   relayId?: string;
   family?: ModelFamily[];
   upstream?: UpstreamType[];
+  kind?: RelayQuoteKind;
   includeStale: boolean;
   sort: "tier" | "blended" | "availability" | "disclosure" | "updated";
   page: number;
   pageSize: number;
+}
+
+export interface CatalogIndexEntry {
+  id: string;
+  name: string;
+  subtitle?: string;
+  sample: boolean;
+}
+
+export interface CatalogIndex {
+  generatedAt: string;
+  channelGroups: CatalogIndexEntry[];
+  relays: CatalogIndexEntry[];
+  officialPlans: CatalogIndexEntry[];
 }
 
 export interface PriceDataSource {
@@ -510,4 +602,6 @@ export interface PriceDataSource {
   search(q: string): Promise<SearchHit[]>;
   submitReport(input: ReportInput): Promise<ListingReport>;
   exportSnapshot(): Promise<ExportSnapshot>;
+  responseSample(module: PriceModule): Promise<boolean>;
+  getIndex(): Promise<CatalogIndex>;
 }

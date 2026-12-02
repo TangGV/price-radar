@@ -43,6 +43,7 @@ export function CompareBoardView({ board }: { board: CompareBoard }) {
         </div>
         <div className="flex items-center gap-2 rounded-lg border border-border/70 bg-card/80 px-2.5 py-1 text-xs text-muted-foreground">
           <span className="num font-mono font-semibold text-foreground">1 USD = ¥{rate}</span>
+          {board.fx.sample ? <SampleMark /> : null}
           <span className="text-border">|</span>
           <span>{board.fx.asOf}</span>
         </div>
@@ -68,7 +69,7 @@ export function CompareBoardView({ board }: { board: CompareBoard }) {
                   <p className="text-[11px] text-muted-foreground">官方直购 · 低价区基准</p>
                 </div>
               </div>
-              <SampleMark />
+              {board.official.sample ? <SampleMark /> : null}
             </div>
 
             <div className="mt-4 flex flex-wrap items-baseline gap-2.5">
@@ -87,6 +88,7 @@ export function CompareBoardView({ board }: { board: CompareBoard }) {
               ) : null}
             </div>
             <p className="mt-1.5 text-xs leading-5 text-muted-foreground">{board.official.definition}</p>
+            {board.official.unavailableReason ? <p className="mt-2 text-xs leading-5 text-muted-foreground">{board.official.unavailableReason}</p> : null}
 
             {board.official.item ? (
               <div className="mt-4 flex-1 space-y-3 border-t border-border/70 pt-3.5 text-sm">
@@ -149,7 +151,7 @@ export function CompareBoardView({ board }: { board: CompareBoard }) {
                   <p className="text-[11px] text-muted-foreground">平台店 · 代充/CDK · 明确质保</p>
                 </div>
               </div>
-              <SampleMark />
+              {board.reliable.sample ? <SampleMark /> : null}
             </div>
 
             <div className="mt-4 flex flex-wrap items-baseline gap-2.5">
@@ -219,7 +221,7 @@ export function CompareBoardView({ board }: { board: CompareBoard }) {
                   <p className="text-[11px] text-amber-800 dark:text-amber-300">含成品号 / 弱质保 · 注意风险</p>
                 </div>
               </div>
-              <SampleMark />
+              {board.anyChannel.sample ? <SampleMark /> : null}
             </div>
 
             <div className="mt-4 flex flex-wrap items-baseline gap-2.5">

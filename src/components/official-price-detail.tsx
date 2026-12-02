@@ -41,7 +41,7 @@ export function OfficialPriceDetail() {
 
       <PageIntro
         eyebrow="官方地区标价明细"
-        title={plan ? `${plan.name} · 地区标价` : "官方地区价"}
+        title={state.data?.items.length ? `${plan?.name ?? "官方订阅"} · ${state.data.items.every((quote) => quote.sample) ? "示例标价" : "标价"}` : "没有这条官方订阅标价"}
         aside={
           plan && usBaselineUsd != null ? (
             <div className="kpi-tile text-right">
@@ -53,7 +53,11 @@ export function OfficialPriceDetail() {
           ) : null
         }
       >
-        标为「不参与最低价」的行，通常属于资格促销、缺少统一美元换算金额，或已超过 48 小时新鲜度阈值。所有数字均为示例，不提供代付。
+        {state.data?.items.length
+          ? state.data.items.every((quote) => quote.sample)
+            ? "下面这些数字来自示例夹具，并标着 SAMPLE，不是厂商现行月费。"
+            : "标价带来源和观察时间。付款前请回源确认，本站不代付。"
+          : "这里没有合格的官方订阅标价。卡网代充价不会出现在这一页。"}
       </PageIntro>
 
       {state.status === "loading" ? <LoadingBlock /> : null}

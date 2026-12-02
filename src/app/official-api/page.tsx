@@ -7,8 +7,8 @@ import { breadcrumbJsonLd, jsonLdGraph } from "@/lib/jsonld";
 import { pageMetadata } from "@/lib/seo";
 
 export const metadata = pageMetadata({
-  title: "官方 API 与订阅额度",
-  description: "分开看官方 token 的输入、输出、缓存价，以及网页订阅和 Coding Plan 的月费与额度。网页会员不是 API token，也不能在这里充值。",
+  title: "API 现金价",
+  description: "按来源分开看厂商现金价、推理云现金价和 OpenRouter 同步价。同一模型不合并成一条官价。网页会员不是 API token。",
   path: "/official-api",
 });
 

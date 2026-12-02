@@ -5,14 +5,16 @@ import Link from "next/link";
 
 import {
   AvailabilityStat,
+  DataMark,
   DisclosureMeter,
   FilterChip,
   FreshnessBadge,
-  SampleMark,
   SectionNotice,
   TierBadge,
   UpstreamBadge,
+  formatQuoted,
 } from "@/components/marks";
+import { PageBar } from "@/components/pager";
 import { PageIntro, Shell } from "@/components/page-intro";
 import { useCurrency } from "@/components/providers";
 import { ErrorBlock, LoadingBlock } from "@/components/states";
@@ -20,20 +22,33 @@ import { Switch } from "@/components/ui/switch";
 import { useApi } from "@/components/use-api";
 import { useQueryPatch } from "@/components/use-query";
 import { MODEL_FAMILY_LABEL, formatRatio } from "@/lib/labels";
-import type { ModelFamily, Page, RelayQuote, RelayStationSummary } from "@/lib/types";
+import type { MetaPayload, ModelFamily, Page, RelayQuote, RelayQuoteKind, RelayStationSummary } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-const FAMILIES: ModelFamily[] = ["claude", "gpt", "gemini", "grok", "domestic"];
+const FAMILIES: ModelFamily[] = ["claude", "gpt", "gemini", "grok", "domestic", "other"];
+
+const KINDS: Array<{ id: RelayQuoteKind | ""; label: string }> = [
+  { id: "", label: "全部口径" },
+  { id: "channel_usd_per_mtok", label: "最低渠道 USD/1M" },
+  { id: "usd_credit", label: "美元额度" },
+  { id: "cny_credit", label: "人民币额度" },
+  { id: "blended_ratio", label: "综合倍率" },
+];
 
 export function RelaysView() {
   const { sp, set } = useQueryPatch();
   const { fx } = useCurrency();
   const family = sp.get("family") ?? "";
   const sort = sp.get("sort") ?? "tier";
-  const includeStale = sp.get("includeStale") === "1";
+  const kind = sp.get("kind") ?? "";
+  const page = Math.max(1, Number(sp.get("page") ?? "1") || 1);
   const view = sp.get("view") === "stations" ? "stations" : "quotes";
-  const params = new URLSearchParams({ pageSize: "50", sort });
+  const meta = useApi<MetaPayload>("/api/v1/meta");
+  const relaysCollected = meta.data?.modules.relays.mode === "collected";
+  const includeStale = sp.has("includeStale") ? sp.get("includeStale") === "1" : Boolean(relaysCollected);
+  const params = new URLSearchParams({ pageSize: "50", sort, page: String(page) });
   if (family) params.set("family", family);
+  if (kind) params.set("kind", kind);
   if (includeStale) params.set("includeStale", "1");
   if (view === "stations") params.set("view", "stations");
   const quotes = useApi<Page<RelayQuote>>(view === "quotes" ? `/api/v1/relays?${params}` : null);
@@ -102,7 +117,7 @@ export function RelaysView() {
 
           <div className="flex flex-wrap items-center gap-3 text-xs">
             <label className="flex cursor-pointer items-center gap-2 font-medium text-foreground">
-              <Switch checked={includeStale} onCheckedChange={(checked) => set({ includeStale: checked ? "1" : null })} />
+              <Switch checked={includeStale} onCheckedChange={(checked) => set({ includeStale: checked ? "1" : "0" })} />
               <span>包含过期</span>
             </label>
             <label className="flex items-center gap-2 font-medium text-muted-foreground">
@@ -120,6 +135,20 @@ export function RelaysView() {
               </select>
             </label>
           </div>
+        </div>
+
+        {relaysCollected ? (
+          <SectionNotice tone="info" title="渠道价和额度价不是综合倍率">
+            最低渠道是 USD/1M 标价。USD_CREDIT / CNY_CREDIT 是站内额度，不能和官方美元现金比谁更便宜，也不会算进综合倍率。观察时间超过 48 小时会标成过期。
+          </SectionNotice>
+        ) : null}
+
+        <div className="flex flex-wrap gap-1.5 border-t border-border/60 pt-3" role="group" aria-label="报价口径">
+          {KINDS.map((item) => (
+            <FilterChip key={item.id || "all"} active={kind === item.id} onClick={() => set({ kind: item.id || null })}>
+              {item.label}
+            </FilterChip>
+          ))}
         </div>
 
         <div className="flex flex-wrap gap-1.5 border-t border-border/60 pt-3" role="group" aria-label="模型族">
@@ -180,7 +209,7 @@ export function RelaysView() {
                         >
                           {quote.stationName}
                         </Link>
-                        <SampleMark />
+                        <DataMark sample={quote.sample} provenance={quote.provenance} />
                       </div>
                       <p className="mt-0.5 text-sm font-medium text-foreground/90">{quote.groupName}</p>
                       <div className="mt-1 flex flex-wrap items-center gap-1.5">
@@ -192,7 +221,17 @@ export function RelaysView() {
                     </td>
 
                     <td className="px-4 py-3.5">
-                      {quote.blendedRatio == null ? (
+                      {quote.quoteKind && quote.quoteKind !== "blended_ratio" ? (
+                        <div className="space-y-1">
+                          <p className={cn("num text-sm font-bold", isStale ? "text-muted-foreground line-through" : "text-foreground")}>
+                            入 {formatQuoted(quote.inputQuote)}
+                          </p>
+                          <p className="num text-sm font-semibold text-foreground">出 {formatQuoted(quote.outputQuote)}</p>
+                          <span className="inline-block rounded bg-amber-500/12 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800 dark:text-amber-200">
+                            {quote.quoteKind === "channel_usd_per_mtok" ? "最低渠道 · 不是倍率" : "站内额度 · 不是现金"}
+                          </span>
+                        </div>
+                      ) : quote.blendedRatio == null ? (
                         <span className="inline-flex items-center rounded-md border border-destructive/30 bg-destructive/10 px-2 py-0.5 text-xs font-bold text-destructive">
                           无法计算
                         </span>
@@ -201,19 +240,23 @@ export function RelaysView() {
                           {formatRatio(quote.blendedRatio)}
                         </p>
                       )}
-                      <p className="num mt-1 font-mono text-[11px] text-muted-foreground">
-                        充值 {formatRatio(quote.topupRatio)} × 模型 {formatRatio(quote.modelRatio)}
-                      </p>
-                      <span
-                        className={cn(
-                          "mt-1 inline-block rounded px-1.5 py-0.5 text-[10px] font-semibold",
-                          isCny
-                            ? "bg-violet-500/12 text-violet-700 dark:text-violet-300"
-                            : "bg-sky-500/10 text-sky-700 dark:text-sky-300",
-                        )}
-                      >
-                        {isCny ? "国产人民币口径" : "¥ / 官方 $1 额度"}
-                      </span>
+                      {quote.quoteKind && quote.quoteKind !== "blended_ratio" ? null : (
+                        <>
+                          <p className="num mt-1 font-mono text-[11px] text-muted-foreground">
+                            充值 {formatRatio(quote.topupRatio)} × 模型 {formatRatio(quote.modelRatio)}
+                          </p>
+                          <span
+                            className={cn(
+                              "mt-1 inline-block rounded px-1.5 py-0.5 text-[10px] font-semibold",
+                              isCny
+                                ? "bg-violet-500/12 text-violet-700 dark:text-violet-300"
+                                : "bg-sky-500/10 text-sky-700 dark:text-sky-300",
+                            )}
+                          >
+                            {isCny ? "国产人民币口径" : "¥ / 官方 $1 额度"}
+                          </span>
+                        </>
+                      )}
                     </td>
 
                     <td className="px-4 py-3.5 text-xs whitespace-nowrap">
@@ -269,6 +312,17 @@ export function RelaysView() {
         </div>
       ) : null}
 
+      {view === "quotes" && quotes.data ? (
+        <div className="mt-4">
+          <PageBar
+            page={quotes.data.page}
+            pageSize={quotes.data.pageSize}
+            total={quotes.data.total}
+            onPage={(next) => set({ page: next <= 1 ? null : String(next) }, true)}
+          />
+        </div>
+      ) : null}
+
       {view === "stations" && stations.status === "loading" ? <LoadingBlock /> : null}
       {view === "stations" && stations.status === "error" ? <ErrorBlock message={stations.error || "加载失败"} onRetry={stations.reload} /> : null}
 
@@ -285,7 +339,7 @@ export function RelaysView() {
                       </Link>
                     </h2>
                     <TierBadge tier={station.bestTier} />
-                    <SampleMark />
+                    <DataMark sample={station.sample} provenance={station.provenance} />
                   </div>
                   <div className="mt-1.5 flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
                     <span>程序：{station.software}</span>
@@ -305,7 +359,7 @@ export function RelaysView() {
                 </Link>
               </div>
 
-              <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-5">
+              <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
                 {FAMILIES.map((item) => {
                   const range = station.familyRange[item];
                   return (

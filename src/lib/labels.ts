@@ -27,6 +27,7 @@ export const MODEL_FAMILY_LABEL: Record<ModelFamily, string> = {
   gemini: "Gemini",
   grok: "Grok",
   domestic: "国产",
+  other: "其他",
 };
 
 export const SHOP_LABEL: Record<ShopKind, string> = {

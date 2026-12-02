@@ -3,12 +3,12 @@ import { Suspense } from "react";
 import { HomeView } from "@/components/home-view";
 import { JsonLd } from "@/components/json-ld";
 import { LoadingBlock } from "@/components/states";
-import { breadcrumbJsonLd, faqJsonLd, jsonLdGraph, webAppJsonLd, websiteJsonLd } from "@/lib/jsonld";
+import { breadcrumbJsonLd, datasetJsonLd, faqJsonLd, jsonLdGraph, organizationJsonLd, webAppJsonLd, websiteJsonLd } from "@/lib/jsonld";
 import { pageMetadata } from "@/lib/seo";
 
 export const metadata = pageMetadata({
-  title: "比价雷达 · 官方订阅、卡网与 API 价格对照",
-  description: "比价雷达把官方订阅、卡网、官方 API 和中转放在同一入口对照。不卖货、不收款。未接入真实数据源时，价格是示例数据，不能当成可买价格。",
+  title: "比价雷达 · AI 订阅、卡网与 API 价格对照",
+  description: "比价雷达对照卡网库存、公开 API 现金价和中转额度。不卖货、不收款。官方地区月费没有合格来源时保持空白。额度价不是美元现金。示例数据会标 SAMPLE。",
   path: "/",
   absoluteTitle: true,
 });
@@ -19,6 +19,8 @@ export default function Page() {
       <JsonLd
         data={jsonLdGraph([
           websiteJsonLd(),
+          organizationJsonLd(),
+          datasetJsonLd(),
           webAppJsonLd(),
           faqJsonLd(),
           breadcrumbJsonLd([{ name: "比价雷达", path: "/" }]),

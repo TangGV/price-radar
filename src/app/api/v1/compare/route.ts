@@ -1,6 +1,6 @@
 import { connection } from "next/server";
 
-import { ApiError, jsonData, jsonError, proxyIfRemote } from "@/lib/http";
+import { ApiError, jsonData, jsonError, jsonFromSource, proxyIfRemote } from "@/lib/http";
 import { getPriceDataSource } from "@/lib/mock-source";
 
 export async function GET(request: Request) {
@@ -14,9 +14,11 @@ export async function GET(request: Request) {
     const source = getPriceDataSource();
     if (url.searchParams.get("list") === "1") {
       const meta = await source.getMeta();
-      return jsonData({ products: meta.compareProducts });
+      return jsonFromSource(source, "compare", { products: meta.compareProducts });
     }
-    return jsonData(await source.compare(product, research));
+    const board = await source.compare(product, research);
+    const health = await source.health();
+    return jsonData(board, board.sample, health.id);
   } catch (error) {
     if (error instanceof ApiError) return jsonError(error);
     return jsonError(error);

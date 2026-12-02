@@ -7,8 +7,8 @@ import { breadcrumbJsonLd, jsonLdGraph } from "@/lib/jsonld";
 import { pageMetadata } from "@/lib/seo";
 
 export const metadata = pageMetadata({
-  title: "套餐与模型并排比较",
-  description: "最多把三项官方套餐、模型或中转分组放在一起比较。地址可以转发。比较的是示例口径，不是下单页。",
+  title: "并排比较",
+  description: "最多三列并排看卡网、API 现金价或额度报价。示例行会标 SAMPLE。额度单位保持原样，不能当成美元现金。",
   path: "/pk",
 });
 

@@ -1,6 +1,6 @@
 import { connection } from "next/server";
 
-import { jsonData, jsonError, proxyIfRemote } from "@/lib/http";
+import { jsonError, jsonFromSource, proxyIfRemote } from "@/lib/http";
 import { getPriceDataSource } from "@/lib/mock-source";
 
 export async function GET(request: Request) {
@@ -8,7 +8,8 @@ export async function GET(request: Request) {
   try {
     const proxied = await proxyIfRemote(request);
     if (proxied) return proxied;
-    return jsonData(await getPriceDataSource().getFx());
+    const source = getPriceDataSource();
+    return jsonFromSource(source, "fx", await source.getFx());
   } catch (error) {
     return jsonError(error);
   }

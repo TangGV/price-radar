@@ -11,7 +11,7 @@ import { EmptyBlock, ErrorBlock, LoadingBlock } from "@/components/states";
 import { useApi } from "@/components/use-api";
 import { useQueryPatch } from "@/components/use-query";
 import { CHANNEL_LABEL, FAMILY_LABEL, formatWhen } from "@/lib/labels";
-import type { OfficialPlanSummary, Page, ProductFamily } from "@/lib/types";
+import type { MetaPayload, OfficialPlanSummary, Page, ProductFamily } from "@/lib/types";
 
 const PRODUCTS: ProductFamily[] = ["chatgpt", "claude", "gemini", "grok"];
 
@@ -26,6 +26,7 @@ export function OfficialPricesView() {
   if (includeStale) params.set("includeStale", "1");
   params.set("pageSize", "50");
   const state = useApi<Page<OfficialPlanSummary>>(`/api/v1/official-prices?${params.toString()}`);
+  const meta = useApi<MetaPayload>("/api/v1/meta");
 
   return (
     <Shell>
@@ -38,7 +39,12 @@ export function OfficialPricesView() {
             <p className="num font-mono text-sm font-bold text-foreground">
               {fx ? `1 USD = ¥${fx.rate}` : "加载中…"}
             </p>
-            {fx ? <p className="text-[11px] text-muted-foreground">{fx.asOf}</p> : null}
+            {fx ? (
+              <p className="mt-1 flex items-center justify-end gap-1 text-[11px] text-muted-foreground">
+                {fx.asOf}
+                {fx.sample ? <SampleMark /> : null}
+              </p>
+            ) : null}
           </div>
         }
       >
@@ -76,7 +82,10 @@ export function OfficialPricesView() {
       {state.status === "loading" ? <LoadingBlock /> : null}
       {state.status === "error" ? <ErrorBlock message={state.error || "加载失败"} onRetry={state.reload} /> : null}
       {state.status === "ready" && state.data?.items.length === 0 ? (
-        <EmptyBlock title="没有匹配的官方套餐" body="换一个产品筛选条件再看看。" />
+        <EmptyBlock
+          title={meta.data?.modules.officialPrices.mode === "empty" ? "官方地区订阅标价还是空的" : "没有匹配的官方套餐"}
+          body={meta.data?.modules.officialPrices.mode === "empty" ? (meta.data.modules.officialPrices.note ?? "没有合格来源。") : "换一个产品筛选条件再看看。"}
+        />
       ) : null}
 
       <div className="grid gap-4 md:grid-cols-2">
