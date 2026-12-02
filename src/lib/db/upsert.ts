@@ -3,7 +3,7 @@ import { fixtures } from "@/lib/catalog";
 
 import { clearCachedDocument } from "./cache";
 import { getPool } from "./pool";
-import { rowsFromCollected, type ListingRow, type ProductRow, type QuoteRow, type SourceRow } from "./rows";
+import { rowsFromCollected, type ListingRow, type ProductRow, type QuoteRow } from "./rows";
 
 export async function upsertCollectedDocument(doc: CollectedDocument): Promise<{ runId: number; listings: number; quotes: number; historyInserted: number }> {
   const rows = rowsFromCollected(doc, fixtures().fx);

@@ -28,6 +28,7 @@ import {
 } from "./pricing";
 import {
   SCHEMA_VERSION,
+  type CatalogIndex,
   type ChannelGroup,
   type ChannelGroupSummary,
   type ChannelListing,
@@ -249,6 +250,16 @@ export class CatalogPriceDataSource implements PriceDataSource {
 
   async getFx() {
     return (await this.read()).fx;
+  }
+
+  async getIndex(): Promise<CatalogIndex> {
+    const cat = await this.read();
+    return {
+      generatedAt: cat.generatedAt,
+      channelGroups: cat.groups.map((group) => ({ id: group.id, name: group.name, subtitle: group.subtitle, sample: cat.modules.channels.sample })),
+      relays: cat.stations.map((station) => ({ id: station.id, name: station.name, subtitle: station.software, sample: station.sample })),
+      officialPlans: cat.plans.map((plan) => ({ id: plan.id, name: plan.name, subtitle: plan.vendor, sample: plan.sample })),
+    };
   }
 
   async getMeta(): Promise<MetaPayload> {

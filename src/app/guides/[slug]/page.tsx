@@ -1,7 +1,7 @@
 import { AlertTriangleIcon, ArrowLeftIcon, InfoIcon } from "lucide-react";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
 
 import { JsonLd } from "@/components/json-ld";
 import { PageIntro, Shell } from "@/components/page-intro";
@@ -13,7 +13,7 @@ export function generateStaticParams() {
   return guides.map((guide) => ({ slug: guide.slug }));
 }
 
-export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
   const guide = getGuide(slug);
   if (!guide) {
@@ -31,15 +31,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   });
 }
 
-export default function GuidePage({ params }: { params: Promise<{ slug: string }> }) {
-  return (
-    <Suspense fallback={<Shell><p className="text-sm text-muted-foreground">正在打开这篇指南。</p></Shell>}>
-      <GuideBody params={params} />
-    </Suspense>
-  );
-}
-
-async function GuideBody({ params }: { params: Promise<{ slug: string }> }) {
+export default async function GuidePage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const guide = getGuide(slug);
   if (!guide) notFound();
@@ -54,6 +46,14 @@ async function GuideBody({ params }: { params: Promise<{ slug: string }> }) {
           ]),
         ])}
       />
+      <GuideBody guide={guide} />
+    </Shell>
+  );
+}
+
+function GuideBody({ guide }: { guide: NonNullable<ReturnType<typeof getGuide>> }) {
+  return (
+    <>
       <div className="mb-3">
         <Link
           href="/guides"
@@ -108,6 +108,6 @@ async function GuideBody({ params }: { params: Promise<{ slug: string }> }) {
           return <p key={index} className="text-foreground/90">{block.text}</p>;
         })}
       </article>
-    </Shell>
+    </>
   );
 }

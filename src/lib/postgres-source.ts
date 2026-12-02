@@ -1,6 +1,7 @@
 import { documentToCatalog } from "./collected-source";
 import { CatalogPriceDataSource } from "./catalog-source";
-import { loadCollectedDocument } from "./db/load";
+import { loadCatalogIndexFromDb, loadCollectedDocument } from "./db/load";
+import type { CatalogIndex } from "./types";
 
 export class PostgresPriceDataSource extends CatalogPriceDataSource {
   constructor() {
@@ -13,5 +14,9 @@ export class PostgresPriceDataSource extends CatalogPriceDataSource {
         mode: "postgres",
       };
     });
+  }
+
+  override async getIndex(): Promise<CatalogIndex> {
+    return loadCatalogIndexFromDb();
   }
 }

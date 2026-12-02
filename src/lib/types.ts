@@ -571,6 +571,20 @@ export interface RelayQuoteQuery {
   pageSize: number;
 }
 
+export interface CatalogIndexEntry {
+  id: string;
+  name: string;
+  subtitle?: string;
+  sample: boolean;
+}
+
+export interface CatalogIndex {
+  generatedAt: string;
+  channelGroups: CatalogIndexEntry[];
+  relays: CatalogIndexEntry[];
+  officialPlans: CatalogIndexEntry[];
+}
+
 export interface PriceDataSource {
   health(): Promise<SourceHealth>;
   getMeta(): Promise<MetaPayload>;
@@ -589,4 +603,5 @@ export interface PriceDataSource {
   submitReport(input: ReportInput): Promise<ListingReport>;
   exportSnapshot(): Promise<ExportSnapshot>;
   responseSample(module: PriceModule): Promise<boolean>;
+  getIndex(): Promise<CatalogIndex>;
 }

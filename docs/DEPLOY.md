@@ -16,6 +16,7 @@
 | `REDIS_KEY_PREFIX` | 可选 | 默认 `aiprice:` |
 | `PRICE_COLLECT_REQUIRE_DB` | 可选 | 设为 `1` 时，没有 `DATABASE_URL` 的采集会失败 |
 | `PRICE_FRESH_HOURS` / `PRICE_STALE_HOURS` | 可选 | 默认 12 / 48 |
+| `PRICE_DB_CACHE_MS` | 可选 | 进程内目录缓存时长，默认 60000 毫秒。采集完成后最多这么久才会看到新数据 |
 
 ## 迁移和采集
 
@@ -26,7 +27,9 @@ DATABASE_URL=postgres://… PRICE_COLLECT_REQUIRE_DB=1 npm run collect
 npm run build
 ```
 
-`npm run collect` 会先写 `data/collected/latest.json`，再在有 `DATABASE_URL` 时把来源、商品、卡网库存、报价、汇率和价格历史 upsert 进 PostgreSQL。同一条观察（指纹不变）不会重复写入历史。额度行的单位保持 `usd_credit` / `cny_credit`，不会记成美元现金。
+采集和 `next start` 是两个进程。`db:migrate` 只需要在首次部署或表结构变化后跑一次。
+
+`npm run collect` 会先写 `data/collected/latest.json`，再在有 `DATABASE_URL` 时把来源、商品、卡网库存、报价、汇率和价格历史 upsert 进 PostgreSQL。同一条观察（指纹不变）不会重复写入历史。额度行的单位保持 `usd_credit` / `cny_credit`，不会记成美元现金。生产页面读的是数据库，不是这份 JSON。
 
 表结构在 `src/lib/db/schema.sql`：`sources`、`products`、`listings`、`quotes`、`price_history`、`fx_rates`、`collect_runs`。
 
@@ -49,3 +52,5 @@ Restart=on-failure
 ```
 
 `npm start` 就是 `next start -H 0.0.0.0 -p $PORT`。采集可以另做一个 oneshot timer，里面同样带上 `DATABASE_URL`，命令是 `npm run collect`。不要把数据库密码提交到 git。
+
+采集写入后，进程内目录缓存最多 60 秒（`PRICE_DB_CACHE_MS`）才会刷新。要立刻生效就重启 web 服务。若设了 `REDIS_URL`，采集会主动清掉那个前缀下的目录缓存。
