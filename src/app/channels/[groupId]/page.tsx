@@ -1,13 +1,12 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 
 import { ChannelDetail } from "@/components/channel-detail";
 import { JsonLd } from "@/components/json-ld";
-import { LoadingBlock } from "@/components/states";
 import { findInIndex, loadCatalogIndex } from "@/lib/catalog-index";
 import { breadcrumbJsonLd, jsonLdGraph } from "@/lib/jsonld";
 import { findChannelGroup } from "@/lib/public-catalog";
 import { pageMetadata } from "@/lib/seo";
+import { loadChannelGroups, loadChannelListings } from "@/lib/server-catalog";
 
 const EMPTY_INDEX = { generatedAt: "2026-11-30T00:00:00.000Z", channelGroups: [], relays: [], officialPlans: [] };
 
@@ -39,28 +38,28 @@ export async function generateMetadata({ params }: { params: Promise<{ groupId: 
   });
 }
 
-export default function Page({ params }: { params: Promise<{ groupId: string }> }) {
+export default async function Page({ params }: { params: Promise<{ groupId: string }> }) {
+  const { groupId } = await params;
+  const [summary, listings] = await Promise.all([
+    loadChannelGroups({ groupId, pageSize: "5" }),
+    loadChannelListings(groupId),
+  ]);
   return (
-    <Suspense fallback={<div className="mx-auto max-w-6xl px-4 py-8"><LoadingBlock /></div>}>
-      <ChannelSeo params={params} />
-      <ChannelDetail />
-    </Suspense>
+    <>
+      <ChannelSeo groupId={groupId} name={summary.items[0]?.name} />
+      <ChannelDetail initialSummary={summary} initialListings={listings} />
+    </>
   );
 }
 
-async function ChannelSeo({ params }: { params: Promise<{ groupId: string }> }) {
-  const { groupId } = await params;
-  const index = await loadCatalogIndex(EMPTY_INDEX);
-  const entry = findInIndex(index, "channel", groupId);
-  const fixture = findChannelGroup(groupId);
-  const name = entry?.name ?? fixture?.name ?? "卡网商品";
+function ChannelSeo({ groupId, name }: { groupId: string; name?: string }) {
   return (
     <JsonLd
       data={jsonLdGraph([
         breadcrumbJsonLd([
           { name: "比价雷达", path: "/" },
           { name: "卡网订阅", path: "/channels" },
-          { name, path: `/channels/${groupId}` },
+          { name: name ?? "卡网商品", path: `/channels/${groupId}` },
         ]),
       ])}
     />

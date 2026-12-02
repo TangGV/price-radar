@@ -7,6 +7,7 @@ import { SampleBanner, SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { Toaster } from "@/components/ui/sonner";
 import { brand } from "@/lib/brand";
+import { getPriceDataSource } from "@/lib/mock-source";
 import { getSiteUrl } from "@/lib/seo";
 
 import "./globals.css";
@@ -36,18 +37,17 @@ export const metadata: Metadata = {
   robots: { index: true, follow: true },
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  const [banner, fx] = await Promise.all([SampleBanner(), getPriceDataSource().getFx()]);
   return (
     <html lang="zh-CN" className={`${noto.variable} ${geistSans.variable} ${geistMono.variable} h-full antialiased`} suppressHydrationWarning>
       <body className="flex min-h-full flex-col">
-        <Providers>
+        <Providers initialFx={fx}>
           <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-card focus:px-3 focus:py-2">
             跳到内容
           </a>
           <div className="sticky top-0 z-40">
-            <Suspense fallback={null}>
-              <SampleBanner />
-            </Suspense>
+            {banner}
             <Suspense fallback={<div className="h-14 border-b bg-background" />}>
               <SiteHeader />
             </Suspense>

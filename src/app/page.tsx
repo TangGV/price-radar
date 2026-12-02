@@ -1,10 +1,11 @@
-import { Suspense } from "react";
-
 import { HomeView } from "@/components/home-view";
 import { JsonLd } from "@/components/json-ld";
-import { LoadingBlock } from "@/components/states";
 import { breadcrumbJsonLd, datasetJsonLd, faqJsonLd, jsonLdGraph, organizationJsonLd, webAppJsonLd, websiteJsonLd } from "@/lib/jsonld";
 import { pageMetadata } from "@/lib/seo";
+import { loadCompareBoard } from "@/lib/server-catalog";
+
+/** Reads the live catalog (PostgreSQL in production); never bake a build-time snapshot. */
+export const dynamic = "force-dynamic";
 
 export const metadata = pageMetadata({
   title: "比价雷达 · AI 订阅、卡网与 API 价格对照",
@@ -13,7 +14,8 @@ export const metadata = pageMetadata({
   absoluteTitle: true,
 });
 
-export default function Page() {
+export default async function Page() {
+  const board = await loadCompareBoard("chatgpt-plus");
   return (
     <>
       <JsonLd
@@ -26,9 +28,7 @@ export default function Page() {
           breadcrumbJsonLd([{ name: "比价雷达", path: "/" }]),
         ])}
       />
-      <Suspense fallback={<div className="mx-auto max-w-7xl px-4 py-8 sm:px-6"><LoadingBlock label="正在准备首页" /></div>}>
-        <HomeView />
-      </Suspense>
+        <HomeView initialBoard={board} />
     </>
   );
 }

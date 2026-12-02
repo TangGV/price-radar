@@ -15,10 +15,13 @@ import { findOfficialPlan } from "@/lib/public-catalog";
 import type { OfficialQuote } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-export function OfficialPriceDetail() {
+export function OfficialPriceDetail({ initialQuotes }: { initialQuotes?: OfficialQuote[] | null } = {}) {
   const params = useParams<{ planId: string }>();
   const now = useNow();
-  const state = useApi<{ items: OfficialQuote[] }>(params.planId ? `/api/v1/official-prices?view=regions&planId=${params.planId}` : null);
+  const state = useApi<{ items: OfficialQuote[] }>(
+    params.planId ? `/api/v1/official-prices?view=regions&planId=${params.planId}` : null,
+    initialQuotes ? { items: initialQuotes } : null,
+  );
   const plan = params.planId ? findOfficialPlan(params.planId) : null;
 
   const eligibleQuotes = (state.data?.items ?? []).filter((q) => q.eligible && q.usdAmount != null && q.freshness !== "stale");

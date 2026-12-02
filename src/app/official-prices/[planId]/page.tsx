@@ -1,13 +1,12 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 
 import { JsonLd } from "@/components/json-ld";
 import { OfficialPriceDetail } from "@/components/official-price-detail";
-import { LoadingBlock } from "@/components/states";
 import { findInIndex, loadCatalogIndex } from "@/lib/catalog-index";
 import { breadcrumbJsonLd, jsonLdGraph } from "@/lib/jsonld";
 import { findOfficialPlan } from "@/lib/public-catalog";
 import { pageMetadata } from "@/lib/seo";
+import { loadOfficialQuotes } from "@/lib/server-catalog";
 
 const EMPTY_INDEX = { generatedAt: "2026-11-30T00:00:00.000Z", channelGroups: [], relays: [], officialPlans: [] };
 
@@ -30,27 +29,26 @@ export async function generateMetadata({ params }: { params: Promise<{ planId: s
   });
 }
 
-export default function Page({ params }: { params: Promise<{ planId: string }> }) {
+export default async function Page({ params }: { params: Promise<{ planId: string }> }) {
+  const { planId } = await params;
+  const plan = findOfficialPlan(planId);
+  const quotes = plan ? await loadOfficialQuotes(planId) : [];
   return (
-    <Suspense fallback={<div className="mx-auto max-w-6xl px-4 py-8"><LoadingBlock /></div>}>
-      <PlanSeo params={params} />
-      <OfficialPriceDetail />
-    </Suspense>
+    <>
+      <PlanSeo planId={planId} name={plan?.name} />
+      <OfficialPriceDetail initialQuotes={quotes} />
+    </>
   );
 }
 
-async function PlanSeo({ params }: { params: Promise<{ planId: string }> }) {
-  const { planId } = await params;
-  const index = await loadCatalogIndex(EMPTY_INDEX);
-  const entry = findInIndex(index, "plan", planId);
-  const plan = findOfficialPlan(planId);
+function PlanSeo({ planId, name }: { planId: string; name?: string }) {
   return (
     <JsonLd
       data={jsonLdGraph([
         breadcrumbJsonLd([
           { name: "比价雷达", path: "/" },
           { name: "官方订阅", path: "/official-prices" },
-          { name: entry?.name ?? plan?.name ?? "官方订阅标价", path: `/official-prices/${planId}` },
+          { name: name ?? "官方订阅标价", path: `/official-prices/${planId}` },
         ]),
       ])}
     />

@@ -1,11 +1,8 @@
 import type { MetadataRoute } from "next";
-import { connection } from "next/server";
 
 import { loadCatalogIndex } from "@/lib/catalog-index";
 import { guides } from "@/content/guides";
 import { absoluteUrl } from "@/lib/seo";
-
-/** Generated per request so a collect run is reflected without a rebuild. */
 
 const MAIN_PATHS = [
   { path: "/", priority: 1 },
@@ -20,9 +17,10 @@ const MAIN_PATHS = [
   { path: "/benchmarks", priority: 0.4 },
 ];
 
-/** Generated per request so a collect run is reflected without a rebuild. */
+/** Rebuilt per request by the web server; a collect run is visible without a redeploy. */
+export const revalidate = 0;
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  await connection();
   const index = await loadCatalogIndex({ generatedAt: "2026-11-30T00:00:00.000Z", channelGroups: [], relays: [], officialPlans: [] });
   const guidesPaths = guides.map((guide) => ({ path: `/guides/${guide.slug}`, priority: 0.6 }));
   const entries: Array<{ path: string; priority: number; lastModified?: string }> = [

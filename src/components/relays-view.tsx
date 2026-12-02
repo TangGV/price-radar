@@ -35,7 +35,7 @@ const KINDS: Array<{ id: RelayQuoteKind | ""; label: string }> = [
   { id: "blended_ratio", label: "综合倍率" },
 ];
 
-export function RelaysView() {
+export function RelaysView({ initialQuotes, initialMeta }: { initialQuotes?: Page<RelayQuote> | null; initialMeta?: MetaPayload | null } = {}) {
   const { sp, set } = useQueryPatch();
   const { fx } = useCurrency();
   const family = sp.get("family") ?? "";
@@ -43,7 +43,7 @@ export function RelaysView() {
   const kind = sp.get("kind") ?? "";
   const page = Math.max(1, Number(sp.get("page") ?? "1") || 1);
   const view = sp.get("view") === "stations" ? "stations" : "quotes";
-  const meta = useApi<MetaPayload>("/api/v1/meta");
+  const meta = useApi<MetaPayload>("/api/v1/meta", initialMeta ?? null);
   const relaysCollected = meta.data?.modules.relays.mode === "collected";
   const includeStale = sp.has("includeStale") ? sp.get("includeStale") === "1" : Boolean(relaysCollected);
   const params = new URLSearchParams({ pageSize: "50", sort, page: String(page) });
@@ -51,7 +51,7 @@ export function RelaysView() {
   if (kind) params.set("kind", kind);
   if (includeStale) params.set("includeStale", "1");
   if (view === "stations") params.set("view", "stations");
-  const quotes = useApi<Page<RelayQuote>>(view === "quotes" ? `/api/v1/relays?${params}` : null);
+  const quotes = useApi<Page<RelayQuote>>(view === "quotes" ? `/api/v1/relays?${params}` : null, initialQuotes ?? null);
   const stations = useApi<Page<RelayStationSummary>>(view === "stations" ? `/api/v1/relays?${params}` : null);
   const officialAnchor = fx?.rate ?? 7.15;
 

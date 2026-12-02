@@ -17,6 +17,7 @@
 | `PRICE_COLLECT_REQUIRE_DB` | 可选 | 设为 `1` 时，没有 `DATABASE_URL` 的采集会失败 |
 | `PRICE_FRESH_HOURS` / `PRICE_STALE_HOURS` | 可选 | 默认 12 / 48 |
 | `PRICE_DB_CACHE_MS` | 可选 | 进程内目录缓存时长，默认 60000 毫秒。采集完成后最多这么久才会看到新数据 |
+| `NEXT_PUBLIC_FETCH_TIMEOUT_MS` | 可选 | 浏览器改筛选时的请求超时，默认 15000 毫秒 |
 
 ## 迁移和采集
 
@@ -32,6 +33,14 @@ npm run build
 `npm run collect` 会先写 `data/collected/latest.json`，再在有 `DATABASE_URL` 时把来源、商品、卡网库存、报价、汇率和价格历史 upsert 进 PostgreSQL。同一条观察（指纹不变）不会重复写入历史。额度行的单位保持 `usd_credit` / `cny_credit`，不会记成美元现金。生产页面读的是数据库，不是这份 JSON。
 
 表结构在 `src/lib/db/schema.sql`：`sources`、`products`、`listings`、`quotes`、`price_history`、`fx_rates`、`collect_runs`。
+
+## 渲染方式
+
+目录页（`/`、`/channels`、`/official-api`、`/api-transit`、`/compare`、`/official-prices`、`/calculator`、`/pk`）和详情页都在服务端读目录，再把结果作为初始数据传给客户端组件。HTML 第一次响应就带卡网组、模型价和额度行，不依赖后续的 RSC 流或浏览器二次请求。
+
+这些页面是 `force-dynamic`。构建时不会把某一刻的目录烤进 HTML，所以采集后刷新页面就能看到新数据（最多受 `PRICE_DB_CACHE_MS` 影响）。`/benchmarks` 和指南是静态页。
+
+`NEXT_PUBLIC_FETCH_TIMEOUT_MS` 控制客户端改筛选时的请求超时，默认 15000 毫秒。超时会显示错误而不是一直停在加载态。
 
 ## systemd
 

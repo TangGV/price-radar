@@ -1,6 +1,5 @@
 import { InfoIcon } from "lucide-react";
 import Link from "next/link";
-import { connection } from "next/server";
 
 import { brand, disclaimer } from "@/lib/brand";
 import { getPriceDataSource } from "@/lib/mock-source";
@@ -40,7 +39,6 @@ export function SiteFooter() {
 }
 
 export async function SampleBanner() {
-  await connection();
   const meta = await getPriceDataSource().getMeta();
   const collected = [meta.modules.channels, meta.modules.officialApi, meta.modules.relays].some((item) => item.mode === "collected");
   if (!collected) {

@@ -22,20 +22,21 @@ export function useCurrency() {
   return useContext(CurrencyContext);
 }
 
-export function Providers({ children }: { children: React.ReactNode }) {
+export function Providers({ children, initialFx }: { children: React.ReactNode; initialFx?: FxQuote | null }) {
   const [currency, setCurrencyState] = useState<Currency>("CNY");
-  const [fx, setFx] = useState<FxQuote | null>(null);
+  const [fx, setFx] = useState<FxQuote | null>(initialFx ?? null);
 
   useEffect(() => {
     const saved = window.localStorage.getItem("pr-currency");
     if (saved === "CNY" || saved === "USD") setCurrencyState(saved);
+    if (initialFx) return;
     const ctrl = new AbortController();
     fetch("/api/v1/fx", { signal: ctrl.signal })
       .then((res) => res.json())
       .then((body) => setFx(body.data as FxQuote))
       .catch(() => undefined);
     return () => ctrl.abort();
-  }, []);
+  }, [initialFx]);
 
   function setCurrency(next: Currency) {
     setCurrencyState(next);

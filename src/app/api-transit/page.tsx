@@ -1,10 +1,11 @@
-import { Suspense } from "react";
-
 import { JsonLd } from "@/components/json-ld";
 import { RelaysView } from "@/components/relays-view";
-import { LoadingBlock } from "@/components/states";
 import { breadcrumbJsonLd, jsonLdGraph } from "@/lib/jsonld";
 import { pageMetadata } from "@/lib/seo";
+import { loadMeta, loadRelayQuotes } from "@/lib/server-catalog";
+
+/** Reads the live catalog (PostgreSQL in production); never bake a build-time snapshot. */
+export const dynamic = "force-dynamic";
 
 export const metadata = pageMetadata({
   title: "中转 API 与额度价",
@@ -12,13 +13,12 @@ export const metadata = pageMetadata({
   path: "/api-transit",
 });
 
-export default function Page() {
+export default async function Page() {
+  const [quotes, meta] = await Promise.all([loadRelayQuotes({ sort: "tier" }), loadMeta()]);
   return (
     <>
       <JsonLd data={jsonLdGraph([breadcrumbJsonLd([{ name: "比价雷达", path: "/" }, { name: "中转 API", path: "/api-transit" }])])} />
-      <Suspense fallback={<div className="mx-auto max-w-6xl px-4 py-8"><LoadingBlock /></div>}>
-        <RelaysView />
-      </Suspense>
+        <RelaysView initialQuotes={quotes} initialMeta={meta} />
     </>
   );
 }

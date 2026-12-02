@@ -1,13 +1,12 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 
 import { JsonLd } from "@/components/json-ld";
 import { RelayDetail } from "@/components/relay-detail";
-import { LoadingBlock } from "@/components/states";
 import { findInIndex, loadCatalogIndex } from "@/lib/catalog-index";
 import { breadcrumbJsonLd, jsonLdGraph } from "@/lib/jsonld";
 import { findRelay } from "@/lib/public-catalog";
 import { pageMetadata } from "@/lib/seo";
+import { loadRelayQuotesFor, loadRelayStation } from "@/lib/server-catalog";
 
 const EMPTY_INDEX = { generatedAt: "2026-11-30T00:00:00.000Z", channelGroups: [], relays: [], officialPlans: [] };
 
@@ -39,28 +38,25 @@ export async function generateMetadata({ params }: { params: Promise<{ relayId: 
   });
 }
 
-export default function Page({ params }: { params: Promise<{ relayId: string }> }) {
+export default async function Page({ params }: { params: Promise<{ relayId: string }> }) {
+  const { relayId } = await params;
+  const [station, quotes] = await Promise.all([loadRelayStation(relayId), loadRelayQuotesFor(relayId)]);
   return (
-    <Suspense fallback={<div className="mx-auto max-w-6xl px-4 py-8"><LoadingBlock /></div>}>
-      <RelaySeo params={params} />
-      <RelayDetail />
-    </Suspense>
+    <>
+      <RelaySeo relayId={relayId} name={station.items[0]?.name} />
+      <RelayDetail initialStation={station} initialQuotes={quotes} />
+    </>
   );
 }
 
-async function RelaySeo({ params }: { params: Promise<{ relayId: string }> }) {
-  const { relayId } = await params;
-  const index = await loadCatalogIndex(EMPTY_INDEX);
-  const entry = findInIndex(index, "relay", relayId);
-  const fixture = findRelay(relayId);
-  const name = entry?.name ?? fixture?.name ?? "中转来源";
+function RelaySeo({ relayId, name }: { relayId: string; name?: string }) {
   return (
     <JsonLd
       data={jsonLdGraph([
         breadcrumbJsonLd([
           { name: "比价雷达", path: "/" },
           { name: "中转 API", path: "/api-transit" },
-          { name, path: `/api-transit/${relayId}` },
+          { name: name ?? "中转来源", path: `/api-transit/${relayId}` },
         ]),
       ])}
     />

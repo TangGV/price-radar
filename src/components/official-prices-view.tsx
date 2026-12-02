@@ -15,7 +15,7 @@ import type { MetaPayload, OfficialPlanSummary, Page, ProductFamily } from "@/li
 
 const PRODUCTS: ProductFamily[] = ["chatgpt", "claude", "gemini", "grok"];
 
-export function OfficialPricesView() {
+export function OfficialPricesView({ initialPlans, initialMeta }: { initialPlans?: Page<OfficialPlanSummary> | null; initialMeta?: MetaPayload | null } = {}) {
   const { sp, set } = useQueryPatch();
   const { fx } = useCurrency();
   const now = useNow();
@@ -25,8 +25,8 @@ export function OfficialPricesView() {
   if (product) params.set("product", product);
   if (includeStale) params.set("includeStale", "1");
   params.set("pageSize", "50");
-  const state = useApi<Page<OfficialPlanSummary>>(`/api/v1/official-prices?${params.toString()}`);
-  const meta = useApi<MetaPayload>("/api/v1/meta");
+  const state = useApi<Page<OfficialPlanSummary>>(`/api/v1/official-prices?${params.toString()}`, initialPlans ?? null);
+  const meta = useApi<MetaPayload>("/api/v1/meta", initialMeta ?? null);
 
   return (
     <Shell>
@@ -39,12 +39,12 @@ export function OfficialPricesView() {
             <p className="num font-mono text-sm font-bold text-foreground">
               {fx ? `1 USD = ¥${fx.rate}` : "加载中…"}
             </p>
-            {fx ? (
-              <p className="mt-1 flex items-center justify-end gap-1 text-[11px] text-muted-foreground">
-                {fx.asOf}
-                {fx.sample ? <SampleMark /> : null}
-              </p>
-            ) : null}
+              {fx ? (
+                <p className="mt-1 flex items-center justify-end gap-1 text-[11px] text-muted-foreground">
+                  {fx.asOf}
+                  {fx.sample ? <SampleMark /> : null}
+                </p>
+              ) : null}
           </div>
         }
       >

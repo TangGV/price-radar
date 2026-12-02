@@ -15,13 +15,14 @@ import { findChannelGroup } from "@/lib/public-catalog";
 import type { ChannelGroupSummary, ChannelListing, Page } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-export function ChannelDetail() {
+export function ChannelDetail({ initialSummary, initialListings }: { initialSummary?: Page<ChannelGroupSummary> | null; initialListings?: Page<ChannelListing> | null } = {}) {
   const params = useParams<{ groupId: string }>();
   const groupId = params.groupId;
   const now = useNow();
-  const summary = useApi<Page<ChannelGroupSummary>>(groupId ? `/api/v1/channels?groupId=${groupId}&pageSize=5` : null);
+  const summary = useApi<Page<ChannelGroupSummary>>(groupId ? `/api/v1/channels?groupId=${groupId}&pageSize=5` : null, initialSummary ?? null);
   const listings = useApi<Page<ChannelListing>>(
     groupId ? `/api/v1/channels?view=listings&groupId=${groupId}&includeOos=1&includeStale=1&shopKind=platform,self_hosted&pageSize=100` : null,
+    initialListings ?? null,
   );
   const group = summary.data?.items[0];
   const known = groupId ? findChannelGroup(groupId) : null;
