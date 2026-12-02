@@ -22,12 +22,12 @@ import { findRelay } from "@/lib/public-catalog";
 import type { Page, RelayQuote, RelayStationSummary } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-export function RelayDetail() {
+export function RelayDetail({ initialStation, initialQuotes }: { initialStation?: Page<RelayStationSummary> | null; initialQuotes?: Page<RelayQuote> | null } = {}) {
   const params = useParams<{ relayId: string }>();
   const sp = useSearchParams();
   const focus = sp.get("quote");
-  const station = useApi<Page<RelayStationSummary>>(params.relayId ? `/api/v1/relays?view=stations&relayId=${params.relayId}&includeStale=1&pageSize=5` : null);
-  const quotes = useApi<Page<RelayQuote>>(params.relayId ? `/api/v1/relays?relayId=${params.relayId}&includeStale=1&pageSize=100` : null);
+  const station = useApi<Page<RelayStationSummary>>(params.relayId ? `/api/v1/relays?view=stations&relayId=${params.relayId}&includeStale=1&pageSize=5` : null, initialStation ?? null);
+  const quotes = useApi<Page<RelayQuote>>(params.relayId ? `/api/v1/relays?relayId=${params.relayId}&includeStale=1&pageSize=100` : null, initialQuotes ?? null);
   const info = station.data?.items[0];
   const known = params.relayId ? findRelay(params.relayId) : null;
 

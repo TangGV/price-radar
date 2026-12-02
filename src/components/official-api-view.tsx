@@ -17,7 +17,7 @@ import { cn } from "@/lib/utils";
 
 const FAMILIES: ModelFamily[] = ["claude", "gpt", "gemini", "grok", "domestic", "other"];
 
-export function OfficialApiView() {
+export function OfficialApiView({ initialModels, initialMeta }: { initialModels?: Page<OfficialModel> | null; initialMeta?: MetaPayload | null } = {}) {
   const { sp, set } = useQueryPatch();
   const now = useNow();
   const tab = sp.get("tab") === "plans" ? "plans" : "models";
@@ -25,9 +25,9 @@ export function OfficialApiView() {
   const page = Math.max(1, Number(sp.get("page") ?? "1") || 1);
   const modelParams = new URLSearchParams({ pageSize: "50", page: String(page) });
   if (family) modelParams.set("family", family);
-  const models = useApi<Page<OfficialModel>>(tab === "models" ? `/api/v1/official-api?${modelParams}` : null);
+  const models = useApi<Page<OfficialModel>>(tab === "models" ? `/api/v1/official-api?${modelParams}` : null, initialModels ?? null);
   const plans = useApi<Page<CodingPlan>>(tab === "plans" ? "/api/v1/official-api?view=plans&pageSize=50" : null);
-  const meta = useApi<MetaPayload>("/api/v1/meta");
+  const meta = useApi<MetaPayload>("/api/v1/meta", initialMeta ?? null);
 
   return (
     <Shell>

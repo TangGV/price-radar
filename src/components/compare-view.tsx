@@ -19,11 +19,11 @@ const PRODUCTS = [
   { key: "grok-plus", label: "Grok Plus" },
 ];
 
-export function CompareView() {
+export function CompareView({ initialBoard }: { initialBoard?: CompareBoard | null } = {}) {
   const { sp, set } = useQueryPatch();
   const product = sp.get("product") ?? "chatgpt-plus";
   const research = sp.get("research") === "1";
-  const state = useApi<CompareBoard>(`/api/v1/compare?product=${product}&research=${research ? "1" : "0"}`);
+  const state = useApi<CompareBoard>(`/api/v1/compare?product=${product}&research=${research ? "1" : "0"}`, initialBoard ?? null);
 
   return (
     <Shell>

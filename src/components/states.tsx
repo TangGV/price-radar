@@ -2,7 +2,7 @@ import { AlertCircleIcon, InboxIcon, RefreshCwIcon } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 
-export function LoadingBlock({ label = "正在读取示例数据" }: { label?: string }) {
+export function LoadingBlock({ label = "正在读取价格目录" }: { label?: string }) {
   return (
     <div role="status" className="space-y-3" aria-live="polite">
       <div className="flex items-center gap-2 text-sm text-muted-foreground">

@@ -23,12 +23,12 @@ const PRESETS = [
   { label: "高频长上下文", inTok: "2500000", outTok: "400000", hit: "0.85", calls: "30" },
 ];
 
-export function CalculatorView() {
+export function CalculatorView({ initialModels, initialPlans, initialRelays }: { initialModels?: Page<OfficialModel> | null; initialPlans?: Page<CodingPlan> | null; initialRelays?: Page<RelayQuote> | null } = {}) {
   const { sp, set } = useQueryPatch();
   const { currency, fx } = useCurrency();
-  const models = useApi<Page<OfficialModel>>("/api/v1/official-api?pageSize=50");
-  const plans = useApi<Page<CodingPlan>>("/api/v1/official-api?view=plans&pageSize=50");
-  const relays = useApi<Page<RelayQuote>>("/api/v1/relays?includeStale=1&pageSize=100&kind=blended_ratio");
+  const models = useApi<Page<OfficialModel>>("/api/v1/official-api?pageSize=50", initialModels ?? null);
+  const plans = useApi<Page<CodingPlan>>("/api/v1/official-api?view=plans&pageSize=50", initialPlans ?? null);
+  const relays = useApi<Page<RelayQuote>>("/api/v1/relays?includeStale=1&pageSize=100&kind=blended_ratio", initialRelays ?? null);
   const mode = sp.get("mode") === "plan" ? "plan" : "token";
   const modelId = sp.get("model") ?? "om-sonnet";
   const relayId = sp.get("relay") ?? "";

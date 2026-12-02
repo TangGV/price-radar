@@ -1,10 +1,11 @@
-import { Suspense } from "react";
-
 import { JsonLd } from "@/components/json-ld";
 import { OfficialApiView } from "@/components/official-api-view";
-import { LoadingBlock } from "@/components/states";
 import { breadcrumbJsonLd, jsonLdGraph } from "@/lib/jsonld";
 import { pageMetadata } from "@/lib/seo";
+import { loadMeta, loadOfficialModels } from "@/lib/server-catalog";
+
+/** Reads the live catalog (PostgreSQL in production); never bake a build-time snapshot. */
+export const dynamic = "force-dynamic";
 
 export const metadata = pageMetadata({
   title: "API 现金价",
@@ -12,13 +13,12 @@ export const metadata = pageMetadata({
   path: "/official-api",
 });
 
-export default function Page() {
+export default async function Page() {
+  const [models, meta] = await Promise.all([loadOfficialModels(), loadMeta()]);
   return (
     <>
       <JsonLd data={jsonLdGraph([breadcrumbJsonLd([{ name: "比价雷达", path: "/" }, { name: "官方 API", path: "/official-api" }])])} />
-      <Suspense fallback={<div className="mx-auto max-w-6xl px-4 py-8"><LoadingBlock /></div>}>
-        <OfficialApiView />
-      </Suspense>
+        <OfficialApiView initialModels={models} initialMeta={meta} />
     </>
   );
 }

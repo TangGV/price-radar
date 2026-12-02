@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 interface ApiState<T> {
   status: "loading" | "error" | "ready";
@@ -9,14 +9,27 @@ interface ApiState<T> {
   reload: () => void;
 }
 
-export function useApi<T>(path: string | null): ApiState<T> {
+/** A stalled request must never leave the UI on the loading placeholder. */
+const REQUEST_TIMEOUT_MS = Number(process.env.NEXT_PUBLIC_FETCH_TIMEOUT_MS ?? 15_000);
+
+/**
+ * `initial` is server-rendered catalog data. When the page already shipped the rows,
+ * the first paint shows them instead of waiting for a client round trip.
+ */
+export function useApi<T>(path: string | null, initial?: T | null): ApiState<T> {
   const [nonce, setNonce] = useState(0);
-  const [state, setState] = useState<Omit<ApiState<T>, "reload">>({ status: "loading" });
+  const initialRef = useRef(initial);
+  const firstPath = useRef(path);
+  const [state, setState] = useState<Omit<ApiState<T>, "reload">>(() =>
+    initial == null ? { status: "loading" } : { status: "ready", data: initial },
+  );
 
   useEffect(() => {
     if (!path) return;
+    if (nonce === 0 && path === firstPath.current && initialRef.current != null) return;
     const ctrl = new AbortController();
-    setState({ status: "loading" });
+    const timer = window.setTimeout(() => ctrl.abort("timeout"), REQUEST_TIMEOUT_MS);
+    setState((prev) => (prev.status === "ready" && prev.data !== undefined ? prev : { status: "loading" }));
     fetch(path, { signal: ctrl.signal })
       .then(async (res) => {
         const body = await res.json();
@@ -24,10 +37,17 @@ export function useApi<T>(path: string | null): ApiState<T> {
         setState({ status: "ready", data: body.data as T });
       })
       .catch((error: Error) => {
-        if (error.name === "AbortError") return;
+        if (error.name === "AbortError") {
+          setState({ status: "error", error: "数据源响应超时。请稍后重试，或回源核对价格。" });
+          return;
+        }
         setState({ status: "error", error: error.message || "加载失败" });
-      });
-    return () => ctrl.abort();
+      })
+      .finally(() => window.clearTimeout(timer));
+    return () => {
+      window.clearTimeout(timer);
+      ctrl.abort();
+    };
   }, [path, nonce]);
 
   return { ...state, reload: () => setNonce((value) => value + 1) };

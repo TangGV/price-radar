@@ -91,11 +91,11 @@ const PILLARS = [
   },
 ];
 
-export function HomeView() {
+export function HomeView({ initialBoard }: { initialBoard?: CompareBoard | null } = {}) {
   const { sp, set } = useQueryPatch();
   const { fx } = useCurrency();
   const product = sp.get("product") ?? "chatgpt-plus";
-  const state = useApi<CompareBoard>(`/api/v1/compare?product=${product}`);
+  const state = useApi<CompareBoard>(`/api/v1/compare?product=${product}`, initialBoard ?? null);
 
   return (
     <Shell>

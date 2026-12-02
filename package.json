@@ -6,7 +6,7 @@
     "dev": "next dev -H 0.0.0.0 -p 43127",
     "build": "next build",
     "lint": "eslint",
-    "test": "tsx --test src/lib/pricing.test.ts src/lib/mock-source.test.ts src/lib/feeds/public-feeds.test.ts src/lib/seo.test.ts src/lib/db/rows.test.ts",
+    "test": "tsx --test src/lib/pricing.test.ts src/lib/mock-source.test.ts src/lib/feeds/public-feeds.test.ts src/lib/seo.test.ts src/lib/db/rows.test.ts src/lib/server-catalog.test.ts",
     "collect": "tsx scripts/collect-public-feeds.ts",
     "db:migrate": "tsx scripts/db-migrate.ts",
     "start": "next start -H 0.0.0.0 -p ${PORT:-43127}"

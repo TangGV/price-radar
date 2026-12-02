@@ -32,10 +32,13 @@ const QUICK_PRESETS = [
   },
 ];
 
-export function PkView() {
+export function PkView({ initialItems, initialIds }: { initialItems?: Comparable[] | null; initialIds?: string[] } = {}) {
   const { sp, set } = useQueryPatch();
   const ids = (sp.get("ids") ?? "").split(",").map((item) => item.trim()).filter(Boolean).slice(0, 3);
-  const state = useApi<{ items: Comparable[] }>(ids.length ? `/api/v1/items?ids=${encodeURIComponent(ids.join(","))}` : null);
+  const state = useApi<{ items: Comparable[] }>(
+    ids.length ? `/api/v1/items?ids=${encodeURIComponent(ids.join(","))}` : null,
+    initialItems && initialIds && ids.join(",") === initialIds.join(",") ? { items: initialItems } : null,
+  );
   const [q, setQ] = useState("");
   const [copied, setCopied] = useState(false);
   const search = useApi<{ items: SearchHit[] }>(q.trim() ? `/api/v1/search?q=${encodeURIComponent(q.trim())}` : null);

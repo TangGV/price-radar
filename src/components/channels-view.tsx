@@ -26,12 +26,12 @@ import { cn } from "@/lib/utils";
 
 const PLATFORMS: ProductFamily[] = ["chatgpt", "claude", "gemini", "grok", "kiro"];
 
-export function ChannelsView() {
+export function ChannelsView({ initialGroups }: { initialGroups?: Page<ChannelGroupSummary> | null } = {}) {
   const { sp, set } = useQueryPatch();
   const now = useNow();
   const [draft, setDraft] = useState(sp.get("q") ?? "");
   const path = `/api/v1/channels?${channelParams(sp)}`;
-  const state = useApi<Page<ChannelGroupSummary>>(path);
+  const state = useApi<Page<ChannelGroupSummary>>(path, initialGroups ?? null);
   const platform = sp.get("platform") ?? "";
   const self = sp.get("self") === "1";
   const includeOos = sp.get("includeOos") === "1";
