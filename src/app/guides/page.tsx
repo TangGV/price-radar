@@ -1,4 +1,4 @@
-import { ArrowRightIcon, BookOpenIcon } from "lucide-react";
+import { ArrowRightIcon } from "lucide-react";
 import Link from "next/link";
 
 import { JsonLd } from "@/components/json-ld";
@@ -8,8 +8,8 @@ import { breadcrumbJsonLd, jsonLdGraph } from "@/lib/jsonld";
 import { pageMetadata } from "@/lib/seo";
 
 export const metadata = pageMetadata({
-  title: "价格口径说明",
-  description: "解释卡网、API 现金价、额度和质保各是什么。不提供代充、登录或改变付款环境的步骤。",
+  title: "购买指南",
+  description: "快速了解卡网、官方订阅、API 现金价与中转倍率口径及风险边界。",
   path: "/guides",
 });
 
@@ -17,28 +17,19 @@ export default function GuidesPage() {
   return (
     <Shell>
       <JsonLd data={jsonLdGraph([breadcrumbJsonLd([{ name: "比价雷达", path: "/" }, { name: "购买指南", path: "/guides" }])])} />
-      <PageIntro eyebrow="购买指南" title="掏钱前先把路径与风险看懂">
-        这些指南解释各渠道的计价口径、常见坑点与质保边界，不提供下单、改登录态或绕过风控的操作步骤。
+      <PageIntro title="购买指南">
+        快速看懂各渠道计价口径与常见风险。
       </PageIntro>
-      <div className="grid gap-4 md:grid-cols-2">
-        {guides.map((guide, index) => (
-          <Link key={guide.slug} href={`/guides/${guide.slug}`} className="card-interactive group flex flex-col p-5">
-            <div className="flex items-center justify-between gap-2">
-              <span className="flex size-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                <BookOpenIcon className="size-4" aria-hidden="true" />
-              </span>
-              <span className="font-mono text-xs text-muted-foreground">
-                #{String(index + 1).padStart(2, "0")} · {guide.updated}
-              </span>
+      <div className="grid gap-3 md:grid-cols-2">
+        {guides.map((guide) => (
+          <Link key={guide.slug} href={`/guides/${guide.slug}`} className="card-interactive group flex flex-col p-4">
+            <div className="flex items-start justify-between gap-2">
+              <h2 className="text-sm font-bold text-foreground transition-colors group-hover:text-primary sm:text-base">
+                {guide.title}
+              </h2>
+              <ArrowRightIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary" aria-hidden="true" />
             </div>
-            <h2 className="mt-3 text-base font-bold text-foreground transition-colors group-hover:text-primary">
-              {guide.title}
-            </h2>
-            <p className="mt-1.5 flex-1 text-sm leading-6 text-muted-foreground">{guide.summary}</p>
-            <span className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-primary">
-              <span>阅读全文</span>
-              <ArrowRightIcon className="size-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
-            </span>
+            <p className="mt-1.5 text-xs leading-5 text-muted-foreground">{guide.summary}</p>
           </Link>
         ))}
       </div>

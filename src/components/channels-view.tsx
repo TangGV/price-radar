@@ -40,23 +40,21 @@ export function ChannelsView() {
   return (
     <Shell>
       <PageIntro
-        eyebrow="卡网订阅"
-        title="第三方卡网会员、代充与卡密"
+        title="卡网订阅"
         aside={
           state.data ? (
-            <div className="kpi-tile text-right">
-              <p className="text-[11px] text-muted-foreground">当前命中商品组</p>
-              <p className="num text-lg font-bold text-foreground">{state.data.items.length} 组</p>
-            </div>
+            <span className="num text-xs font-medium text-muted-foreground">
+              共 <strong className="text-foreground">{state.data.items.length}</strong> 组
+            </span>
           ) : null
         }
       >
-        默认仅展示平台卡网，自动排除缺货与超过 48 小时的过期低价；「质保最低价」仅统计标题明确写出质保掉订阅或封号的条目，不等于本站担保。
+        默认仅看平台有货，自动过滤缺货与 48h 过期低价。
       </PageIntro>
 
-      {/* Elevated Filter Toolbar */}
+      {/* Compact Filter Bar */}
       <form
-        className="card-surface mb-5 space-y-3.5 p-4"
+        className="card-surface mb-4 space-y-2.5 p-3.5"
         onSubmit={(event) => {
           event.preventDefault();
           set({ q: draft || null });
@@ -73,10 +71,23 @@ export function ChannelsView() {
               aria-label="搜索卡网商品"
             />
           </div>
-          <Button type="submit" size="lg">搜索</Button>
+          <div className="flex items-center gap-2">
+            <select
+              className="h-9 rounded-lg border border-border bg-background px-2.5 text-xs font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              value={sp.get("sort") ?? "price"}
+              onChange={(event) => set({ sort: event.target.value === "price" ? null : event.target.value })}
+              aria-label="排序"
+            >
+              <option value="price">有货最低价</option>
+              <option value="warranty">质保最低价</option>
+              <option value="updated">最新更新</option>
+              <option value="name">名称</option>
+            </select>
+            <Button type="submit" size="sm" className="h-9 px-4">搜索</Button>
+          </div>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-2.5 border-t border-border/60 pt-2.5">
           <div className="flex flex-wrap gap-1.5" role="group" aria-label="产品">
             <FilterChip active={!platform} onClick={() => set({ platform: null })}>全部</FilterChip>
             {PLATFORMS.map((item) => (
@@ -90,40 +101,25 @@ export function ChannelsView() {
             ))}
           </div>
 
-          <label className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
-            <span>排序</span>
-            <select
-              className="h-8 rounded-lg border border-border bg-background px-2.5 py-0 text-xs leading-none font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              value={sp.get("sort") ?? "price"}
-              onChange={(event) => set({ sort: event.target.value === "price" ? null : event.target.value })}
-              aria-label="排序"
-            >
-              <option value="price">有货最低价</option>
-              <option value="warranty">质保最低价</option>
-              <option value="updated">更新时间</option>
-              <option value="name">名称</option>
-            </select>
-          </label>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-border/60 pt-3 text-xs font-medium text-foreground">
-          <label className="flex cursor-pointer items-center gap-2">
-            <Switch checked={self} onCheckedChange={(checked) => set({ self: checked ? "1" : null })} />
-            <span>显示自建站</span>
-          </label>
-          <label className="flex cursor-pointer items-center gap-2">
-            <Switch checked={includeOos} onCheckedChange={(checked) => set({ includeOos: checked ? "1" : null })} />
-            <span>缺货参与最低价</span>
-          </label>
-          <label className="flex cursor-pointer items-center gap-2">
-            <Switch checked={includeStale} onCheckedChange={(checked) => set({ includeStale: checked ? "1" : null })} />
-            <span>过期参与最低价</span>
-          </label>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs font-medium text-muted-foreground">
+            <label className="flex cursor-pointer items-center gap-1.5 hover:text-foreground">
+              <Switch checked={self} onCheckedChange={(checked) => set({ self: checked ? "1" : null })} />
+              <span>自建站</span>
+            </label>
+            <label className="flex cursor-pointer items-center gap-1.5 hover:text-foreground">
+              <Switch checked={includeOos} onCheckedChange={(checked) => set({ includeOos: checked ? "1" : null })} />
+              <span>含缺货</span>
+            </label>
+            <label className="flex cursor-pointer items-center gap-1.5 hover:text-foreground">
+              <Switch checked={includeStale} onCheckedChange={(checked) => set({ includeStale: checked ? "1" : null })} />
+              <span>含过期</span>
+            </label>
+          </div>
         </div>
 
         {includeOos || includeStale ? (
           <SectionNotice tone="danger">
-            研究开关已打开：缺货或过期的低价可能排到最前，请仅作数据核对，不要当成可买价。
+            已包含缺货或过期样本，仅供核对，勿作可买价。
           </SectionNotice>
         ) : null}
       </form>
@@ -131,140 +127,126 @@ export function ChannelsView() {
       {state.status === "loading" ? <LoadingBlock /> : null}
       {state.status === "error" ? <ErrorBlock message={state.error || "加载失败"} onRetry={state.reload} /> : null}
       {state.status === "ready" && state.data?.items.length === 0 ? (
-        <EmptyBlock title="这个筛选下没有商品组" body="换一个产品筛选，或者打开「显示自建站」再看。" />
+        <EmptyBlock title="暂无匹配商品" body="尝试切换平台筛选或开启自建站。" />
       ) : null}
 
       {state.status === "ready" && state.data ? (
-        <div className="grid gap-4">
+        <div className="grid gap-3 md:grid-cols-2">
           {state.data.items.map((group) => {
             const warrantyGap =
               group.lowest && group.warrantyLowest && group.warrantyLowest.priceCny > group.lowest.priceCny
                 ? Math.round((group.warrantyLowest.priceCny - group.lowest.priceCny) * 100) / 100
                 : null;
             return (
-              <article key={group.id} className="card-interactive overflow-hidden p-5">
-                <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+              <article key={group.id} className="card-interactive flex flex-col p-4">
+                {/* Title Row */}
+                <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="rounded-md bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">
+                      <span className="rounded bg-primary/10 px-1.5 py-0.5 text-[11px] font-semibold text-primary">
                         {FAMILY_LABEL[group.platform]}
                       </span>
-                      {group.tags.map((tag) => (
-                        <span key={tag} className="rounded-md bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
-                          {tag}
-                        </span>
-                      ))}
-                      <DataMark sample={group.sample} provenance={group.provenance} className="ml-1" />
+                      <DataMark sample={group.sample} provenance={group.provenance} />
                     </div>
-                    <h2 className="mt-2 text-lg font-bold tracking-tight text-foreground">
+                    <h2 className="mt-1.5 truncate text-base font-bold tracking-tight text-foreground">
                       <Link href={`/channels/${group.id}`} className="transition-colors hover:text-primary">
                         {group.name}
                       </Link>
                     </h2>
-                    <p className="mt-1 max-w-2xl text-sm leading-6 text-muted-foreground">{group.subtitle}</p>
+                    <p className="mt-0.5 line-clamp-1 text-xs text-muted-foreground" title={group.subtitle}>
+                      {group.subtitle}
+                    </p>
                   </div>
-
                   <Link
                     href={`/channels/${group.id}`}
-                    className="group inline-flex shrink-0 items-center gap-1.5 self-start rounded-xl border border-primary/30 bg-primary/8 px-3.5 py-2 text-xs font-semibold text-primary transition-colors hover:bg-primary hover:text-primary-foreground"
+                    className="group inline-flex shrink-0 items-center gap-1 rounded-lg border border-border/80 bg-muted/40 px-2.5 py-1 text-xs font-semibold text-foreground transition-colors hover:border-primary/40 hover:bg-primary/8 hover:text-primary"
                   >
-                    <span>查看全部 {group.listingCount} 条报价</span>
-                    <ArrowRightIcon className="size-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+                    <span>{group.listingCount} 条</span>
+                    <ArrowRightIcon className="size-3 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
                   </Link>
                 </div>
 
-                {/* Highlighted KPI Grid */}
-                <dl className="mt-4 grid gap-3 sm:grid-cols-3">
-                  <div className="kpi-tile">
-                    <dt className="flex items-center justify-between gap-2 text-xs font-medium text-muted-foreground">
-                      <span>有货最低价</span>
-                      {group.lowest ? <FreshnessBadge freshness={group.lowest.freshness} compact /> : null}
-                    </dt>
-                    <dd className="mt-1.5 flex items-baseline gap-2">
-                      <span className={cn("num text-2xl font-bold tracking-tight", group.lowest ? "text-foreground" : "text-base text-muted-foreground")}>
-                        {group.lowest ? <Money cny={group.lowest.priceCny} /> : "暂无可买价"}
+                {/* Focused Price Row */}
+                <div className="mt-3 flex flex-wrap items-end justify-between gap-3 rounded-xl bg-muted/40 px-3.5 py-2.5 dark:bg-muted/25">
+                  <div>
+                    <p className="text-[11px] text-muted-foreground">有货最低</p>
+                    <div className="mt-0.5 flex items-baseline gap-2">
+                      <span className={cn("num text-2xl font-bold tracking-tight", group.lowest ? "text-foreground" : "text-sm font-medium text-muted-foreground")}>
+                        {group.lowest ? <Money cny={group.lowest.priceCny} /> : "暂无在售"}
                       </span>
-                    </dd>
-                    {group.lowestWarrantyWeak ? (
-                      <p className="mt-1.5 inline-flex items-center gap-1 rounded-md bg-amber-500/15 px-1.5 py-0.5 text-[11px] font-semibold text-amber-800 dark:text-amber-300">
-                        <AlertTriangleIcon className="size-3 shrink-0" aria-hidden="true" />
-                        该最低价质保偏弱
-                      </p>
-                    ) : (
-                      <p className="mt-1 text-xs text-muted-foreground">
-                        {group.lowest ? group.lowest.shopName : "缺货或已过期已拦截"}
-                      </p>
-                    )}
-                  </div>
-
-                  <div className={cn("kpi-tile", group.warrantyLowest && "border-primary/25 bg-primary/[0.04]")}>
-                    <dt className="flex items-center justify-between gap-1.5 text-xs font-medium text-muted-foreground">
-                      <span className="flex items-center gap-1 text-primary">
-                        <ShieldCheckIcon className="size-3.5" aria-hidden="true" />
-                        质保最低价
-                      </span>
-                      {warrantyGap ? (
-                        <span className="num rounded bg-primary/12 px-1.5 py-0.5 text-[10px] font-semibold text-primary">
-                          +<Money cny={warrantyGap} /> 换质保
+                      {group.lowestWarrantyWeak ? (
+                        <span className="inline-flex items-center gap-0.5 rounded bg-rose-500/10 px-1.5 py-0.5 text-[10px] font-semibold text-rose-700 dark:text-rose-300">
+                          <AlertTriangleIcon className="size-2.5" aria-hidden="true" />
+                          弱质保
                         </span>
                       ) : null}
-                    </dt>
-                    <dd className="mt-1.5">
-                      <span className={cn("num text-2xl font-bold tracking-tight", group.warrantyLowest ? "text-primary" : "text-base text-muted-foreground")}>
-                        {group.warrantyLowest ? <Money cny={group.warrantyLowest.priceCny} /> : "未披露"}
-                      </span>
-                    </dd>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      {group.warrantyLowest ? `${group.warrantyLowest.shopName} · 掉订阅/封号` : "仅统计写明掉订阅或封号"}
-                    </p>
+                    </div>
+                    {group.lowest ? (
+                      <p className="mt-0.5 max-w-44 truncate text-[11px] text-muted-foreground" title={group.lowest.shopName}>
+                        {group.lowest.shopName}
+                      </p>
+                    ) : null}
                   </div>
 
-                  <div className="kpi-tile">
-                    <dt className="text-xs font-medium text-muted-foreground">库存与核对时间</dt>
-                    <dd className="mt-1.5 flex items-center gap-2 text-sm font-semibold">
-                      <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-300">
-                        <span className="size-2 rounded-full bg-emerald-500" aria-hidden="true" />
-                        有货 {group.inStockCount}
-                      </span>
-                      <span className="text-border">/</span>
-                      <span className="text-muted-foreground">缺货 {group.outOfStockCount}</span>
-                    </dd>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      {group.lowest ? `${group.lowest.shopName} · ${now ? formatWhen(group.lowest.updatedAt, now) : "核对中"}` : "当前无有效在售条目"}
-                    </p>
-                  </div>
-                </dl>
-
-                {/* Excluded Low-Price Traps & Hidden Self-Hosted Notice */}
-                {group.cheaperExcluded.length > 0 || group.selfHostedCheaperHidden ? (
-                  <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-border/60 pt-3 text-xs">
-                    {group.cheaperExcluded.length > 0 ? (
-                      <div className="flex flex-wrap items-center gap-1.5 text-muted-foreground">
-                        <span className="inline-flex items-center gap-1 font-semibold text-destructive">
-                          <ShieldAlertIcon className="size-3.5" aria-hidden="true" />
-                          已拦截更低价：
-                        </span>
-                        {group.cheaperExcluded.map((item) => (
-                          <span
-                            key={item.listingId}
-                            className="inline-flex items-center gap-1 rounded-md border border-destructive/20 bg-destructive/6 px-2 py-0.5"
-                          >
-                            <span className="num font-semibold line-through">
-                              <Money cny={item.priceCny} />
-                            </span>
-                            <span className="text-destructive">({item.reasons[0]})</span>
+                  {group.warrantyLowest ? (
+                    <div className="text-right">
+                      <p className="inline-flex items-center gap-1 text-[11px] font-medium text-primary">
+                        <ShieldCheckIcon className="size-3" aria-hidden="true" />
+                        质保最低
+                        {warrantyGap ? (
+                          <span className="num rounded bg-primary/12 px-1 py-0.5 text-[10px] font-semibold">
+                            +<Money cny={warrantyGap} />
                           </span>
-                        ))}
-                      </div>
-                    ) : null}
-                    {group.selfHostedCheaperHidden ? (
-                      <span className="inline-flex items-center gap-1 rounded-md border border-border bg-muted/60 px-2 py-0.5 text-muted-foreground">
-                        <EyeOffIcon className="size-3" aria-hidden="true" />
-                        存在更低自建站报价（默认隐藏）
-                      </span>
+                        ) : null}
+                      </p>
+                      <p className="num mt-0.5 text-xl font-bold text-primary">
+                        <Money cny={group.warrantyLowest.priceCny} />
+                      </p>
+                      <p className="mt-0.5 max-w-40 truncate text-[11px] text-muted-foreground" title={group.warrantyLowest.shopName}>
+                        {group.warrantyLowest.shopName}
+                      </p>
+                    </div>
+                  ) : null}
+                </div>
+
+                {/* Footer Status & Intercepted Strip */}
+                <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted-foreground">
+                  <div className="flex items-center gap-2">
+                    <span className="inline-flex items-center gap-1 font-medium text-emerald-700 dark:text-emerald-300">
+                      <span className="size-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
+                      有货 {group.inStockCount}
+                    </span>
+                    {group.outOfStockCount > 0 ? <span>缺货 {group.outOfStockCount}</span> : null}
+                    {group.lowest ? (
+                      <>
+                        <FreshnessBadge freshness={group.lowest.freshness} compact />
+                        {now ? <span>{formatWhen(group.lowest.updatedAt, now)}</span> : null}
+                      </>
                     ) : null}
                   </div>
-                ) : null}
+
+                  {(group.cheaperExcluded.length > 0 || group.selfHostedCheaperHidden) ? (
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {group.cheaperExcluded.slice(0, 2).map((item) => (
+                        <span
+                          key={item.listingId}
+                          title={`已过滤更低价：${item.reasons.join("、")}`}
+                          className="inline-flex items-center gap-1 rounded bg-destructive/8 px-1.5 py-0.5 text-[10px] text-destructive"
+                        >
+                          <ShieldAlertIcon className="size-2.5" aria-hidden="true" />
+                          <span className="num line-through"><Money cny={item.priceCny} /></span>
+                          <span>{item.reasons[0]}</span>
+                        </span>
+                      ))}
+                      {group.selfHostedCheaperHidden ? (
+                        <span className="inline-flex items-center gap-1 rounded bg-muted px-1.5 py-0.5 text-[10px]">
+                          <EyeOffIcon className="size-2.5" aria-hidden="true" />
+                          有更低自建站
+                        </span>
+                      ) : null}
+                    </div>
+                  ) : null}
+                </div>
               </article>
             );
           })}

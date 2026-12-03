@@ -54,16 +54,16 @@ export default async function GuidePage({ params }: { params: Promise<{ slug: st
 function GuideBody({ guide }: { guide: NonNullable<ReturnType<typeof getGuide>> }) {
   return (
     <>
-      <div className="mb-3">
+      <div className="mb-2.5">
         <Link
           href="/guides"
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground transition-colors hover:text-primary"
+          className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground transition-colors hover:text-primary"
         >
           <ArrowLeftIcon className="size-3.5" aria-hidden="true" />
-          <span>返回全部指南</span>
+          <span>购买指南</span>
         </Link>
       </div>
-      <PageIntro eyebrow={`指南 · 更新于 ${guide.updated}`} title={guide.title}>
+      <PageIntro eyebrow={`更新于 ${guide.updated}`} title={guide.title}>
         {guide.summary}
       </PageIntro>
       <article className="card-surface max-w-3xl space-y-4 p-6 text-sm leading-7 sm:p-8">

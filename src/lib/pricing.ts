@@ -57,22 +57,22 @@ export interface ListingFilter {
 export function listingBlockers(listing: ChannelListing, filter: ListingFilter): string[] {
   const reasons: string[] = [];
   if (!filter.shopKinds.includes(listing.shopKind)) {
-    reasons.push(listing.shopKind === "self_hosted" ? "自建站默认不纳入" : "店铺类型未纳入");
+    reasons.push(listing.shopKind === "self_hosted" ? "自建站" : "店铺不符");
   }
-  if (listing.priceCny == null) reasons.push("没有价格");
+  if (listing.priceCny == null) reasons.push("无价格");
   if (listing.stock !== "in_stock") {
     if (!filter.includeOos) reasons.push(listing.stock === "out_of_stock" ? "缺货" : "库存未知");
   }
   if (listing.freshness === "stale" || listing.freshness === "unknown") {
     if (!filter.includeStale) {
-      reasons.push(listing.freshness === "stale" ? "过期，不要当成可买价" : "没有更新时间");
+      reasons.push(listing.freshness === "stale" ? "已过期" : "无时间");
     }
   }
   if (filter.deliveryTypes && !filter.deliveryTypes.includes(listing.deliveryType)) {
-    reasons.push("交付类型不符合这一列");
+    reasons.push("非代充/CDK");
   }
   if (filter.warranty === "substantive" && !SUBSTANTIVE_WARRANTY.includes(listing.warrantyScope)) {
-    reasons.push("质保不是掉订阅或封号");
+    reasons.push("质保不符");
   }
   return reasons;
 }
@@ -348,10 +348,10 @@ export function estimateMonthlyCost(input: CostInput): CostEstimate {
 
 export function officialQuoteBlockers(quote: OfficialQuote, includeStale: boolean): string[] {
   const reasons: string[] = [];
-  if (!quote.eligible) reasons.push("资格或未匹配促销，不参与最低价");
-  if (quote.usdAmount == null) reasons.push("缺少可换算的美元金额");
+  if (!quote.eligible) reasons.push("限资格/促销");
+  if (quote.usdAmount == null) reasons.push("缺美元价");
   if ((quote.freshness === "stale" || quote.freshness === "unknown") && !includeStale) {
-    reasons.push(quote.freshness === "stale" ? "过期，不要当成可买价" : "没有更新时间");
+    reasons.push(quote.freshness === "stale" ? "已过期" : "无时间");
   }
   return reasons;
 }

@@ -3,7 +3,7 @@ import { Geist, Geist_Mono, Noto_Sans_SC } from "next/font/google";
 import { Suspense } from "react";
 
 import { Providers } from "@/components/providers";
-import { SampleBanner, SiteFooter } from "@/components/site-footer";
+import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { Toaster } from "@/components/ui/sonner";
 import { brand } from "@/lib/brand";
@@ -45,15 +45,14 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             跳到内容
           </a>
           <div className="sticky top-0 z-40">
-            <Suspense fallback={null}>
-              <SampleBanner />
-            </Suspense>
             <Suspense fallback={<div className="h-14 border-b bg-background" />}>
               <SiteHeader />
             </Suspense>
           </div>
           <main id="main" className="flex-1">{children}</main>
-          <SiteFooter />
+          <Suspense fallback={null}>
+            <SiteFooter />
+          </Suspense>
           <Toaster />
         </Providers>
       </body>

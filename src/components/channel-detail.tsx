@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeftIcon, ExternalLinkIcon, ScaleIcon, ShieldCheckIcon, SparklesIcon } from "lucide-react";
+import { ArrowLeftIcon, ExternalLinkIcon, ShieldCheckIcon, SparklesIcon } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 
@@ -28,70 +28,54 @@ export function ChannelDetail() {
 
   return (
     <Shell>
-      <div className="mb-3">
+      <div className="mb-2.5">
         <Link
           href="/channels"
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground transition-colors hover:text-primary"
+          className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground transition-colors hover:text-primary"
         >
           <ArrowLeftIcon className="size-3.5" aria-hidden="true" />
-          <span>返回卡网订阅</span>
+          <span>卡网订阅</span>
         </Link>
       </div>
 
       <PageIntro
-        eyebrow={group ? `${FAMILY_LABEL[group.platform]} · 卡网明细` : "卡网订阅"}
+        eyebrow={group ? FAMILY_LABEL[group.platform] : undefined}
         title={group?.name ?? known?.name ?? "卡网商品"}
-        aside={
-          group ? (
-            <Link
-              href={`/pk?ids=channel-group:${group.id}`}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-primary/30 bg-primary/8 px-3.5 py-2 text-xs font-semibold text-primary transition-colors hover:bg-primary hover:text-primary-foreground"
-            >
-              <ScaleIcon className="size-3.5" aria-hidden="true" />
-              <span>拿这一组去 PK</span>
-            </Link>
-          ) : null
-        }
       >
-        {group
-          ? `${group.subtitle} 下表摊开全部渠道（含缺货、过期与自建站），方便直观核对为什么部分更低价被默认规则排除。`
-          : summary.status === "loading"
-            ? "正在读取这一组报价。"
-            : known
-              ? `${known.subtitle} 正在读取示例报价。`
-              : "没有找到这一组。"}
+        {group ? group.subtitle : known ? known.subtitle : undefined}
       </PageIntro>
 
-      {/* Group Summary KPI Bar */}
+      {/* Compact Summary Strip */}
       {group ? (
-        <div className="mb-5 grid gap-3 sm:grid-cols-3">
-          <div className="card-surface p-4">
-            <p className="text-xs font-medium text-muted-foreground">默认规则 · 有货最低价</p>
-            <p className="num mt-1 text-2xl font-bold text-foreground">
-              {group.lowest ? <Money cny={group.lowest.priceCny} /> : "暂无"}
-            </p>
-            <p className="mt-1 text-xs text-muted-foreground">
-              {group.lowest ? group.lowest.shopName : "无平台在售新鲜价"}
-            </p>
+        <div className="mb-4 grid gap-3 sm:grid-cols-3">
+          <div className="card-surface px-4 py-3">
+            <p className="text-xs text-muted-foreground">有货最低</p>
+            <div className="mt-1 flex items-baseline justify-between gap-2">
+              <span className="num text-2xl font-bold text-foreground">
+                {group.lowest ? <Money cny={group.lowest.priceCny} /> : "暂无"}
+              </span>
+              {group.lowest ? <span className="truncate text-xs text-muted-foreground">{group.lowest.shopName}</span> : null}
+            </div>
           </div>
-          <div className="card-surface border-primary/30 bg-primary/[0.03] p-4">
-            <p className="flex items-center gap-1 text-xs font-semibold text-primary">
+          <div className="card-surface border-primary/30 bg-primary/[0.03] px-4 py-3">
+            <p className="flex items-center gap-1 text-xs font-medium text-primary">
               <ShieldCheckIcon className="size-3.5" aria-hidden="true" />
-              质保最低价（掉订阅 / 封号）
+              质保最低
             </p>
-            <p className="num mt-1 text-2xl font-bold text-primary">
-              {group.warrantyLowest ? <Money cny={group.warrantyLowest.priceCny} /> : "未披露"}
-            </p>
-            <p className="mt-1 text-xs text-muted-foreground">
-              {group.warrantyLowest ? group.warrantyLowest.shopName : "暂无符合质保条件的报价"}
-            </p>
+            <div className="mt-1 flex items-baseline justify-between gap-2">
+              <span className="num text-2xl font-bold text-primary">
+                {group.warrantyLowest ? <Money cny={group.warrantyLowest.priceCny} /> : "—"}
+              </span>
+              {group.warrantyLowest ? <span className="truncate text-xs text-muted-foreground">{group.warrantyLowest.shopName}</span> : null}
+            </div>
           </div>
-          <div className="card-surface p-4">
-            <p className="text-xs font-medium text-muted-foreground">报价池分布</p>
+          <div className="card-surface px-4 py-3">
+            <p className="text-xs text-muted-foreground">在售分布</p>
             <p className="mt-1 text-lg font-bold text-foreground">
-              共 {group.listingCount} 条 · <span className="text-emerald-700 dark:text-emerald-300">有货 {group.inStockCount}</span>
+              <span className="text-emerald-700 dark:text-emerald-300">有货 {group.inStockCount}</span>
+              <span className="mx-1.5 text-sm font-normal text-muted-foreground">/</span>
+              <span className="text-sm font-medium text-muted-foreground">共 {group.listingCount} 条</span>
             </p>
-            <p className="mt-1 text-xs text-muted-foreground">缺货 {group.outOfStockCount} 条 · 含自建站与过期样本</p>
           </div>
         </div>
       ) : null}
@@ -100,21 +84,21 @@ export function ChannelDetail() {
       {summary.status === "error" ? <ErrorBlock message={summary.error || "加载失败"} onRetry={summary.reload} /> : null}
       {listings.status === "error" ? <ErrorBlock message={listings.error || "加载失败"} onRetry={listings.reload} /> : null}
       {listings.status === "ready" && listings.data?.items.length === 0 ? (
-        <EmptyBlock title="这一组没有报价" body="换一组商品看看。" />
+        <EmptyBlock title="暂无报价" body="该分组当前没有可展示的报价。" />
       ) : null}
 
       {listings.data && listings.data.items.length > 0 ? (
         <div className="card-surface overflow-x-auto">
-          <table className="w-full min-w-[820px] text-left text-sm">
+          <table className="w-full min-w-[780px] text-left text-sm">
             <caption className="sr-only">{group?.name ?? "渠道"}报价</caption>
-            <thead className="border-b border-border/80 bg-muted/50 text-xs font-semibold text-muted-foreground">
+            <thead className="border-b border-border/80 bg-muted/45 text-xs font-semibold text-muted-foreground">
               <tr>
-                <th className="px-4 py-3">店铺与商品标题</th>
-                <th className="px-4 py-3">价格</th>
-                <th className="px-4 py-3">库存</th>
-                <th className="px-4 py-3">交付 / 质保</th>
-                <th className="px-4 py-3">新鲜度</th>
-                <th className="px-4 py-3 text-right">核验操作</th>
+                <th className="px-4 py-2.5">店铺与商品</th>
+                <th className="px-4 py-2.5">价格</th>
+                <th className="px-4 py-2.5">库存</th>
+                <th className="px-4 py-2.5">交付 / 质保</th>
+                <th className="px-4 py-2.5">更新</th>
+                <th className="px-4 py-2.5 text-right">操作</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border/70">
@@ -126,23 +110,23 @@ export function ChannelDetail() {
                   <tr
                     key={item.id}
                     className={cn(
-                      "align-top transition-colors hover:bg-muted/35",
-                      isWarrantyLowest && "bg-primary/[0.035]",
-                      excluded && "opacity-75",
+                      "align-top transition-colors hover:bg-muted/30",
+                      isWarrantyLowest && "bg-primary/[0.03]",
+                      excluded && "opacity-70",
                     )}
                   >
-                    <td className="px-4 py-3.5">
+                    <td className="px-4 py-3">
                       <div className="flex flex-wrap items-center gap-1.5">
                         <span className="font-semibold text-foreground">{item.shopName}</span>
                         <span
                           className={cn(
-                            "rounded px-1.5 py-0.5 text-[11px] font-medium",
+                            "rounded px-1.5 py-0.5 text-[10px] font-medium",
                             item.shopKind === "self_hosted"
                               ? "border border-amber-500/30 bg-amber-500/10 text-amber-800 dark:text-amber-300"
                               : "bg-muted text-muted-foreground",
                           )}
                         >
-                          {SHOP_LABEL[item.shopKind]} · {item.platformName}
+                          {SHOP_LABEL[item.shopKind]}
                         </span>
                         {isWarrantyLowest ? (
                           <span className="inline-flex items-center gap-0.5 rounded-full bg-primary px-2 py-0.5 text-[10px] font-bold text-primary-foreground">
@@ -155,9 +139,9 @@ export function ChannelDetail() {
                           </span>
                         ) : null}
                       </div>
-                      <p className="mt-1 text-xs leading-5 text-muted-foreground">{item.productTitle}</p>
+                      <p className="mt-1 line-clamp-2 text-xs leading-5 text-muted-foreground">{item.productTitle}</p>
                     </td>
-                    <td className="px-4 py-3.5 whitespace-nowrap">
+                    <td className="px-4 py-3 whitespace-nowrap">
                       <div className="flex items-center gap-1.5">
                         <span
                           className={cn(
@@ -170,33 +154,35 @@ export function ChannelDetail() {
                         <DataMark sample={item.sample} provenance={item.provenance} />
                       </div>
                     </td>
-                    <td className="px-4 py-3.5 whitespace-nowrap">
+                    <td className="px-4 py-3 whitespace-nowrap">
                       <StockBadge stock={item.stock} />
                     </td>
-                    <td className="px-4 py-3.5">
+                    <td className="px-4 py-3">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="rounded-md bg-muted px-2 py-0.5 text-xs font-medium text-foreground">
+                        <span className="rounded bg-muted px-1.5 py-0.5 text-[11px] font-medium text-foreground">
                           {DELIVERY_LABEL[item.deliveryType]}
                         </span>
                         <WarrantyBadge scope={item.warrantyScope} days={item.warrantyDays} />
                       </div>
-                      <p className="mt-1.5 text-[11px] text-muted-foreground">
-                        {item.warrantyKeywords.length ? `关键词：${item.warrantyKeywords.join(" · ")}` : "标题未写质保词"}
-                      </p>
+                      {item.warrantyKeywords.length > 0 ? (
+                        <p className="mt-1 text-[11px] text-muted-foreground">
+                          {item.warrantyKeywords.join(" · ")}
+                        </p>
+                      ) : null}
                     </td>
-                    <td className="px-4 py-3.5 whitespace-nowrap">
+                    <td className="px-4 py-3 whitespace-nowrap">
                       <FreshnessBadge freshness={item.freshness} compact />
-                      <p className="mt-1 text-xs text-muted-foreground">{now ? formatWhen(item.updatedAt, now) : "—"}</p>
+                      <p className="mt-1 text-[11px] text-muted-foreground">{now ? formatWhen(item.updatedAt, now) : "—"}</p>
                     </td>
-                    <td className="px-4 py-3.5 text-right">
-                      <div className="flex flex-col items-end gap-2">
+                    <td className="px-4 py-3 text-right whitespace-nowrap">
+                      <div className="flex items-center justify-end gap-2">
                         <a
                           className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
                           href={item.purchaseUrl}
                           target="_blank"
                           rel="noreferrer"
                         >
-                          <span>{item.sample ? "示例原链接" : "回源查看"}</span>
+                          <span>{item.sample ? "示例" : "原站"}</span>
                           <ExternalLinkIcon className="size-3" aria-hidden="true" />
                         </a>
                         <ReportDialog targetType="channel_listing" targetId={item.id} title={item.productTitle} />

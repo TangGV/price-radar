@@ -31,7 +31,7 @@ export const MODEL_FAMILY_LABEL: Record<ModelFamily, string> = {
 };
 
 export const SHOP_LABEL: Record<ShopKind, string> = {
-  platform: "平台卡网",
+  platform: "平台店",
   self_hosted: "自建站",
 };
 
@@ -44,8 +44,8 @@ export const DELIVERY_LABEL: Record<DeliveryType, string> = {
 };
 
 export const WARRANTY_LABEL: Record<WarrantyScope, string> = {
-  subscription: "质保掉订阅",
-  ban: "含封号",
+  subscription: "保订阅",
+  ban: "保封号",
   first_login: "只保首登",
   none: "无质保",
   undisclosed: "未披露",
@@ -54,14 +54,14 @@ export const WARRANTY_LABEL: Record<WarrantyScope, string> = {
 export const STOCK_LABEL: Record<StockStatus, string> = {
   in_stock: "有货",
   out_of_stock: "缺货",
-  unknown: "库存未知",
+  unknown: "未知",
 };
 
 export const FRESH_LABEL: Record<Freshness, string> = {
   fresh: "新鲜",
-  aging: "变旧",
+  aging: "较旧",
   stale: "过期",
-  unknown: "时间未知",
+  unknown: "未知",
 };
 
 export const CHANNEL_LABEL: Record<StoreChannel, string> = {
@@ -71,11 +71,11 @@ export const CHANNEL_LABEL: Record<StoreChannel, string> = {
 };
 
 export const BARRIER_LABEL: Record<PayBarrier, string> = {
-  foreign_card: "需要境外卡",
-  regional_ip: "需要地区网络",
-  store_region: "商店地区要匹配",
-  tax_extra: "标价未含税",
-  eligibility: "有资格限制",
+  foreign_card: "境外卡",
+  regional_ip: "地区网络",
+  store_region: "商店地区",
+  tax_extra: "未含税",
+  eligibility: "资格限制",
 };
 
 export const UPSTREAM_LABEL: Record<UpstreamType, string> = {

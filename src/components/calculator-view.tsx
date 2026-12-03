@@ -1,13 +1,13 @@
 "use client";
 
-import { AlertTriangleIcon, CalculatorIcon, CpuIcon, LayersIcon, SparklesIcon, TrendingDownIcon } from "lucide-react";
+import { AlertTriangleIcon, ChevronDownIcon, CpuIcon, LayersIcon, TrendingDownIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { DataMark, FilterChip, SectionNotice } from "@/components/marks";
 import { Money } from "@/components/money";
 import { PageIntro, Shell } from "@/components/page-intro";
 import { useCurrency } from "@/components/providers";
-import { ErrorBlock, LoadingBlock } from "@/components/states";
+import { EmptyBlock, ErrorBlock, LoadingBlock } from "@/components/states";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useApi } from "@/components/use-api";
@@ -19,8 +19,8 @@ import { cn } from "@/lib/utils";
 
 const PRESETS = [
   { label: "轻度问答", inTok: "200000", outTok: "80000", hit: "0.2", calls: "15" },
-  { label: "日常编码 Agent", inTok: "1000000", outTok: "200000", hit: "0.7", calls: "20" },
-  { label: "高频长上下文", inTok: "2500000", outTok: "400000", hit: "0.85", calls: "30" },
+  { label: "日常编码", inTok: "1000000", outTok: "200000", hit: "0.7", calls: "20" },
+  { label: "重度 Agent", inTok: "2500000", outTok: "400000", hit: "0.85", calls: "30" },
 ];
 
 export function CalculatorView() {
@@ -88,37 +88,31 @@ export function CalculatorView() {
   return (
     <Shell>
       <PageIntro
-        eyebrow="成本计算"
-        title="先选计费口径，再算一个月大概花多少钱"
+        title="成本计算"
         aside={
-          <div className="kpi-tile text-right">
-            <p className="text-[11px] text-muted-foreground">计算汇率</p>
-            <p className="num font-mono text-sm font-bold text-foreground">1 USD = ¥{rate}</p>
-            <p className="text-[11px] text-muted-foreground">{fx?.asOf ?? "示例"}</p>
-          </div>
+          <span className="num font-mono text-xs text-muted-foreground">
+            $1 = ¥{rate}
+          </span>
         }
       >
-        Token 模式按官方每百万 Token 单价核算；叠加中转分组时按综合倍率折算，缓存未披露不假装有折扣。订阅模式单独展示月费与时间窗口，避免与 API Token 混算。
+        按 Token 用量估算官方与中转月费。
       </PageIntro>
 
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex gap-2" role="group" aria-label="计算模式">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2.5">
+        <div className="flex gap-1.5" role="group" aria-label="计算模式">
           <FilterChip active={mode === "token"} onClick={() => set({ mode: null })}>
             <CpuIcon className="size-3.5" aria-hidden="true" />
-            按 Token 用量估算
+            按 Token
           </FilterChip>
           <FilterChip active={mode === "plan"} onClick={() => set({ mode: "plan" })}>
             <LayersIcon className="size-3.5" aria-hidden="true" />
-            按订阅额度查看
+            按订阅包
           </FilterChip>
         </div>
 
         {mode === "token" ? (
           <div className="flex flex-wrap items-center gap-1.5 text-xs">
-            <span className="inline-flex items-center gap-1 font-medium text-muted-foreground">
-              <SparklesIcon className="size-3 text-primary" aria-hidden="true" />
-              快捷场景：
-            </span>
+            <span className="text-muted-foreground">场景：</span>
             {PRESETS.map((preset) => (
               <button
                 key={preset.label}
@@ -142,18 +136,10 @@ export function CalculatorView() {
       {mode === "token" && models.status === "loading" ? <LoadingBlock /> : null}
 
       {mode === "token" && model && estimate ? (
-        <div className="grid gap-5 lg:grid-cols-[1fr_1.15fr] lg:items-start">
+        <div className="grid gap-4 lg:grid-cols-[1fr_1.15fr] lg:items-start">
           {/* Inputs Panel */}
-          <form className="card-surface space-y-4 p-5" onSubmit={(event) => event.preventDefault()}>
-            <div className="flex items-center justify-between border-b border-border/70 pb-3">
-              <p className="flex items-center gap-2 text-sm font-bold text-foreground">
-                <CalculatorIcon className="size-4 text-primary" aria-hidden="true" />
-                用量参数设置
-              </p>
-              <DataMark sample={model?.sample ?? true} provenance={model?.provenance} />
-            </div>
-
-            <Field label="1. 选择官方模型">
+          <form className="card-surface space-y-3.5 p-4 sm:p-5" onSubmit={(event) => event.preventDefault()}>
+            <Field label="官方模型">
               <select
                 className="h-9 w-full rounded-lg border border-input bg-background px-3 text-sm font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 value={model.id}
@@ -167,13 +153,13 @@ export function CalculatorView() {
               </select>
             </Field>
 
-            <Field label="2. 对比中转分组（可选）" hint={related.length ? `匹配到 ${related.length} 个示例分组` : "当前模型暂无匹配示例分组"}>
+            <Field label="对比中转（可选）" hint={related.length ? `${related.length} 个可选` : "暂无匹配"}>
               <select
                 className="h-9 w-full rounded-lg border border-input bg-background px-3 text-sm font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 value={relay?.id ?? ""}
                 onChange={(event) => set({ relay: event.target.value || null })}
               >
-                <option value="">只算官方直连价</option>
+                <option value="">仅算官方直连</option>
                 {related.map((item) => (
                   <option key={item.id} value={item.id}>
                     {item.stationName} · {item.groupName} · {item.blendedRatio == null ? "无法计算" : `${item.blendedRatio}x`}
@@ -182,41 +168,38 @@ export function CalculatorView() {
               </select>
             </Field>
 
-            <div className="grid gap-3.5 sm:grid-cols-2">
+            <div className="grid gap-3 sm:grid-cols-2">
               <Field label="单次输入 Token">
                 <Input className="num font-mono" inputMode="numeric" value={inputTokens} onChange={(event) => setInputTokens(event.target.value)} />
               </Field>
               <Field label="单次输出 Token">
                 <Input className="num font-mono" inputMode="numeric" value={outputTokens} onChange={(event) => setOutputTokens(event.target.value)} />
               </Field>
-              <Field label="缓存命中率（0 ~ 1）">
+              <Field label="缓存命中率 (0–1)">
                 <Input className="num font-mono" inputMode="decimal" value={hit} onChange={(event) => setHit(event.target.value)} />
               </Field>
-              <Field label="每月调用次数">
+              <Field label="月调用次数">
                 <Input className="num font-mono" inputMode="numeric" value={calls} onChange={(event) => setCalls(event.target.value)} />
               </Field>
             </div>
           </form>
 
-          {/* Sticky Result Dashboard */}
-          <aside className="card-surface space-y-5 border-primary/30 p-5 lg:sticky lg:top-28">
-            <div className="flex items-center justify-between border-b border-border/70 pb-3">
-              <div>
-                <p className="text-xs font-semibold text-primary">月度成本估算结果</p>
-                <p className="mt-0.5 text-sm font-bold text-foreground">{model.model}</p>
-              </div>
-              <DataMark sample={model?.sample ?? true} provenance={model?.provenance} />
+          {/* Sticky Result Card */}
+          <aside className="card-surface space-y-4 border-primary/30 p-4 sm:p-5 lg:sticky lg:top-20">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-sm font-bold text-foreground">{model.model}</p>
+              <DataMark sample={model.sample} provenance={model.provenance} />
             </div>
 
             <div className={cn("grid gap-3", relay ? "sm:grid-cols-2" : "grid-cols-1")}>
               <div className="kpi-tile">
-                <p className="text-xs font-medium text-muted-foreground">官方 API 预估月费</p>
-                <p className="num mt-1.5 text-3xl font-bold tracking-tight text-foreground">
+                <p className="text-xs text-muted-foreground">官方月费</p>
+                <p className="num mt-1 text-3xl font-bold tracking-tight text-foreground">
                   {estimate.officialCny == null ? "无法估算" : <Money cny={estimate.officialCny} />}
                 </p>
                 {estimate.officialUsd != null && estimate.officialCny != null ? (
-                  <p className="num mt-1 font-mono text-xs text-muted-foreground">
-                    约合 {currency === "CNY" ? formatMoney(estimate.officialUsd, "USD") : formatMoney(estimate.officialCny, "CNY")}
+                  <p className="num mt-0.5 font-mono text-xs text-muted-foreground">
+                    ≈ {currency === "CNY" ? formatMoney(estimate.officialUsd, "USD") : formatMoney(estimate.officialCny, "CNY")}
                   </p>
                 ) : null}
               </div>
@@ -224,65 +207,57 @@ export function CalculatorView() {
               {relay ? (
                 <div className="kpi-tile border-primary/35 bg-primary/[0.05]">
                   <div className="flex items-center justify-between gap-1">
-                    <p className="text-xs font-semibold text-primary">中转预估月费</p>
+                    <p className="text-xs font-semibold text-primary">中转月费</p>
                     {relaySavingsPct != null ? (
-                      <span className="inline-flex items-center gap-0.5 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
-                        <TrendingDownIcon className="size-3" aria-hidden="true" />
+                      <span className="inline-flex items-center gap-0.5 rounded-full bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
+                        <TrendingDownIcon className="size-2.5" aria-hidden="true" />
                         省 {relaySavingsPct}%
                       </span>
                     ) : null}
                   </div>
-                  <p className="num mt-1.5 text-3xl font-bold tracking-tight text-primary">
+                  <p className="num mt-1 text-3xl font-bold tracking-tight text-primary">
                     {estimate.relayCny == null ? (
-                      <span className="text-lg text-destructive">无法计算</span>
+                      <span className="text-base text-destructive">无法计算</span>
                     ) : (
                       <Money cny={estimate.relayCny} />
                     )}
                   </p>
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    含缓存修正：
-                    <strong className="num text-foreground">
-                      {estimate.adjustedRelayCny == null ? "未披露" : <Money cny={estimate.adjustedRelayCny} />}
-                    </strong>
-                  </p>
+                  {estimate.adjustedRelayCny != null ? (
+                    <p className="mt-0.5 text-xs text-muted-foreground">
+                      含缓存 <strong className="num text-foreground"><Money cny={estimate.adjustedRelayCny} /></strong>
+                    </p>
+                  ) : null}
                 </div>
               ) : null}
             </div>
 
-            {/* Visual Cost Comparison Bars */}
             {relay && estimate.officialCny != null ? (
-              <div className="space-y-2.5 rounded-xl border border-border/70 bg-muted/30 p-3.5">
-                <p className="text-xs font-semibold text-foreground">官方 vs 中转费用对比</p>
+              <div className="space-y-2 rounded-xl bg-muted/35 p-3">
                 <CostBar label="官方直连" cny={estimate.officialCny} max={maxCost} barClass="bg-muted-foreground/55" />
                 {estimate.relayCny != null ? (
-                  <CostBar label={`${relay.stationName} · 按综合倍率`} cny={estimate.relayCny} max={maxCost} barClass="bg-primary" />
+                  <CostBar label={relay.stationName} cny={estimate.relayCny} max={maxCost} barClass="bg-primary" />
                 ) : null}
                 {estimate.adjustedRelayCny != null ? (
-                  <CostBar label="中转 · 含缓存倍率修正" cny={estimate.adjustedRelayCny} max={maxCost} barClass="bg-sky-500" />
+                  <CostBar label="中转（含缓存）" cny={estimate.adjustedRelayCny} max={maxCost} barClass="bg-sky-500" />
                 ) : null}
               </div>
             ) : null}
 
-            <div className="rounded-xl border border-border/70 bg-muted/40 p-3.5">
-              <p className="text-[11px] font-semibold text-muted-foreground">计算明细</p>
-              <p className="mt-1 font-mono text-xs leading-6 text-foreground">{estimate.formula}</p>
-            </div>
-
             {model.freshness === "stale" ? (
-              <SectionNotice tone="danger">
-                该官方单价已过期，估算结果仅作演示，不能当成可买价格。
-              </SectionNotice>
+              <SectionNotice tone="danger">该单价已过期，仅供参考。</SectionNotice>
             ) : null}
 
             {estimate.warnings.map((item) => (
-              <SectionNotice key={item} tone="warn">
-                {item}
-              </SectionNotice>
+              <SectionNotice key={item} tone="warn">{item}</SectionNotice>
             ))}
 
-            <p className="text-xs text-muted-foreground">
-              汇率 {rate} · 日期 {fx?.asOf ?? "示例"}{fx?.sample ? " · 汇率是示例" : ""}。综合倍率只比较充值倍率，不含额度价。
-            </p>
+            <details className="rounded-lg border border-border/60 bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
+              <summary className="flex list-none items-center justify-between font-medium text-foreground/80">
+                <span>计算口径</span>
+                <ChevronDownIcon className="size-3.5" aria-hidden="true" />
+              </summary>
+              <p className="mt-1.5 font-mono leading-5">{estimate.formula}</p>
+            </details>
           </aside>
         </div>
       ) : null}
@@ -291,16 +266,11 @@ export function CalculatorView() {
         plans.status === "loading" ? (
           <LoadingBlock />
         ) : plan ? (
-          <article className="card-surface max-w-2xl p-6">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <Label htmlFor="plan" className="text-sm font-bold">选择订阅 / Coding Plan 套餐</Label>
-              <span className="rounded-md border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[11px] font-semibold text-amber-800 dark:text-amber-200">
-                非 API Token 包
-              </span>
-            </div>
+          <article className="card-surface max-w-2xl p-5">
+            <Label htmlFor="plan" className="text-xs font-semibold text-muted-foreground">订阅 / Coding Plan</Label>
             <select
               id="plan"
-              className="mt-2 h-10 w-full rounded-lg border border-input bg-background px-3 text-sm font-medium text-foreground"
+              className="mt-1.5 h-9 w-full rounded-lg border border-input bg-background px-3 text-sm font-medium text-foreground"
               value={plan.id}
               onChange={(event) => set({ plan: event.target.value })}
             >
@@ -311,41 +281,45 @@ export function CalculatorView() {
               ))}
             </select>
 
-            <div className="mt-5 flex items-baseline gap-2">
-              <p className="num text-4xl font-bold tracking-tight text-primary">
+            <div className="mt-4 flex items-baseline gap-1.5">
+              <p className="num text-3xl font-bold text-primary">
                 {plan.monthlyFee ? (
                   <Money
                     cny={plan.monthlyFee.currency === "CNY" ? plan.monthlyFee.amount : null}
                     usd={plan.monthlyFee.currency === "USD" ? plan.monthlyFee.amount : null}
                   />
                 ) : (
-                  <span className="text-xl text-muted-foreground">未披露</span>
+                  <span className="text-lg text-muted-foreground">未披露</span>
                 )}
               </p>
-              <span className="text-sm font-medium text-muted-foreground">/ 月</span>
+              <span className="text-xs text-muted-foreground">/ 月</span>
             </div>
 
-            <dl className="mt-4 grid gap-3 sm:grid-cols-3">
+            <dl className="mt-3.5 grid gap-2.5 sm:grid-cols-3">
               <div className="kpi-tile">
-                <dt className="text-xs text-muted-foreground">5 小时窗口</dt>
-                <dd className="mt-1 text-sm font-bold text-foreground">{plan.quotas.window5h ?? "未披露"}</dd>
+                <dt className="text-[11px] text-muted-foreground">5h 窗口</dt>
+                <dd className="mt-0.5 text-sm font-bold text-foreground">{plan.quotas.window5h ?? "—"}</dd>
               </div>
               <div className="kpi-tile">
-                <dt className="text-xs text-muted-foreground">每周额度</dt>
-                <dd className="mt-1 text-sm font-bold text-foreground">{plan.quotas.week ?? "未披露"}</dd>
+                <dt className="text-[11px] text-muted-foreground">每周</dt>
+                <dd className="mt-0.5 text-sm font-bold text-foreground">{plan.quotas.week ?? "—"}</dd>
               </div>
               <div className="kpi-tile">
-                <dt className="text-xs text-muted-foreground">每月额度</dt>
-                <dd className="mt-1 text-sm font-bold text-foreground">{plan.quotas.month ?? "未披露"}</dd>
+                <dt className="text-[11px] text-muted-foreground">每月</dt>
+                <dd className="mt-0.5 text-sm font-bold text-foreground">{plan.quotas.month ?? "—"}</dd>
               </div>
             </dl>
 
-            <div className="mt-4 flex items-start gap-2 rounded-xl border border-amber-500/30 bg-amber-500/8 p-3.5 text-xs leading-5 text-amber-900 dark:text-amber-200">
-              <AlertTriangleIcon className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-              <p>{plan.limits}</p>
-            </div>
+            {plan.limits ? (
+              <p className="mt-3.5 flex items-start gap-1.5 text-xs text-amber-800 dark:text-amber-300">
+                <AlertTriangleIcon className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+                <span>{plan.limits}</span>
+              </p>
+            ) : null}
           </article>
-        ) : null
+        ) : (
+          <EmptyBlock title="暂无订阅包数据" body="当前数据源暂未收录 Coding Plan。" />
+        )
       ) : null}
     </Shell>
   );
@@ -361,7 +335,7 @@ function CostBar({ label, cny, max, barClass }: { label: string; cny: number; ma
           <Money cny={cny} />
         </span>
       </div>
-      <div className="h-2 overflow-hidden rounded-full bg-muted">
+      <div className="h-1.5 overflow-hidden rounded-full bg-muted">
         <div className={cn("h-full rounded-full transition-all duration-300", barClass)} style={{ width: `${pct}%` }} />
       </div>
     </div>
@@ -370,7 +344,7 @@ function CostBar({ label, cny, max, barClass }: { label: string; cny: number; ma
 
 function Field({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
   return (
-    <div className="space-y-1.5">
+    <div className="space-y-1">
       <div className="flex items-baseline justify-between gap-2">
         <Label className="text-xs font-semibold text-foreground">{label}</Label>
         {hint ? <span className="text-[11px] text-muted-foreground">{hint}</span> : null}

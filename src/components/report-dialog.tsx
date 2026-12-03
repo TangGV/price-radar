@@ -11,10 +11,10 @@ import { Textarea } from "@/components/ui/textarea";
 import type { ReportReason, ReportTarget } from "@/lib/types";
 
 const REASONS: Array<{ id: ReportReason; label: string }> = [
-  { id: "not_as_described", label: "和标题描述不符" },
-  { id: "suspected_fraud", label: "疑似跑路或欺诈" },
+  { id: "not_as_described", label: "与标题不符" },
+  { id: "suspected_fraud", label: "疑似异常或跑路" },
   { id: "stale_or_oos", label: "价格或库存过期" },
-  { id: "wrong_price", label: "标价和原站不一致" },
+  { id: "wrong_price", label: "与原站标价不符" },
   { id: "other", label: "其他" },
 ];
 
@@ -41,12 +41,12 @@ export function ReportDialog({
         body: JSON.stringify({ targetType, targetId, reason, detail }),
       });
       const body = await res.json();
-      if (!res.ok) throw new Error(body?.error?.message || "没有提交成功");
-      toast.success("已记下。当前只存在本机示例文件里，不会自动下架。");
+      if (!res.ok) throw new Error(body?.error?.message || "提交失败");
+      toast.success("已提交反馈");
       setDetail("");
       setOpen(false);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "没有提交成功");
+      toast.error(error instanceof Error ? error.message : "提交失败");
     } finally {
       setPending(false);
     }
@@ -54,14 +54,14 @@ export function ReportDialog({
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger render={<Button variant="outline" size="xs" />}>
+      <DialogTrigger render={<Button variant="ghost" size="xs" className="text-muted-foreground hover:text-foreground" />}>
         <FlagIcon className="size-3" aria-hidden="true" />
-        举报
+        反馈
       </DialogTrigger>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>标记这条示例</DialogTitle>
-          <DialogDescription>针对「{title}」。不要填写密码、验证码、Cookie 或登录态。正式环境里，这个接口留给人工复核。</DialogDescription>
+          <DialogTitle>反馈异常报价</DialogTitle>
+          <DialogDescription>「{title}」· 请勿填写密码、验证码或登录态。</DialogDescription>
         </DialogHeader>
         <div className="space-y-3">
           <div className="space-y-1.5">
@@ -78,12 +78,12 @@ export function ReportDialog({
             </select>
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor={`detail-${targetId}`}>发生了什么</Label>
-            <Textarea id={`detail-${targetId}`} value={detail} onChange={(event) => setDetail(event.target.value)} placeholder="写清和原站不一致的地方。至少 4 个字。" />
+            <Label htmlFor={`detail-${targetId}`}>说明</Label>
+            <Textarea id={`detail-${targetId}`} value={detail} onChange={(event) => setDetail(event.target.value)} placeholder="简述与原站不一致之处（至少 4 字）" />
           </div>
         </div>
         <DialogFooter>
-          <Button onClick={submit} disabled={pending}>{pending ? "提交中" : "提交反馈"}</Button>
+          <Button onClick={submit} disabled={pending}>{pending ? "提交中…" : "提交"}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

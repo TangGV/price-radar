@@ -1,13 +1,17 @@
+"use client";
+
 import {
   AlertTriangleIcon,
   CheckCircle2Icon,
   ClockIcon,
+  HelpCircleIcon,
   ShieldAlertIcon,
   ShieldCheckIcon,
   ShieldOffIcon,
   XCircleIcon,
 } from "lucide-react";
 
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import {
   BARRIER_LABEL,
   FRESH_LABEL,
@@ -20,25 +24,43 @@ import {
 import type { ApiPriceLayer, Freshness, PayBarrier, Provenance, QualityTier, QuotedAmount, StockStatus, UpstreamType, WarrantyScope } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
+export function InfoTip({ text, label = "说明" }: { text: string; label?: string }) {
+  return (
+    <Tooltip>
+      <TooltipTrigger
+        type="button"
+        aria-label={label}
+        className="inline-flex size-4 items-center justify-center rounded-full text-muted-foreground/70 transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        <HelpCircleIcon className="size-3.5" aria-hidden="true" />
+      </TooltipTrigger>
+      <TooltipContent side="top" className="max-w-64 leading-5">
+        {text}
+      </TooltipContent>
+    </Tooltip>
+  );
+}
+
 const freshnessTone: Record<Freshness, string> = {
-  fresh: "border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
-  aging: "border-amber-500/30 bg-amber-500/12 text-amber-800 dark:text-amber-300",
-  stale: "border-destructive/30 bg-destructive/12 text-destructive",
+  fresh: "border-teal-600/25 bg-teal-500/10 text-teal-800 dark:text-teal-300",
+  aging: "border-border bg-muted/75 text-muted-foreground",
+  stale: "border-destructive/30 bg-destructive/10 text-destructive",
   unknown: "border-border bg-muted text-muted-foreground",
 };
 
 const freshnessDot: Record<Freshness, string> = {
-  fresh: "bg-emerald-500",
-  aging: "bg-amber-500",
+  fresh: "bg-teal-600 dark:bg-teal-400",
+  aging: "bg-muted-foreground/55",
   stale: "bg-destructive",
-  unknown: "bg-muted-foreground/60",
+  unknown: "bg-muted-foreground/45",
 };
 
 export function FreshnessBadge({ freshness, compact = false }: { freshness: Freshness; compact?: boolean }) {
   return (
     <span
+      title={freshness === "stale" ? "超过 48h 未更新，勿当可买价" : undefined}
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-xs font-medium whitespace-nowrap",
+        "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium whitespace-nowrap",
         freshnessTone[freshness],
       )}
     >
@@ -47,24 +69,24 @@ export function FreshnessBadge({ freshness, compact = false }: { freshness: Fres
       ) : (
         <span className={cn("size-1.5 shrink-0 rounded-full", freshnessDot[freshness])} aria-hidden="true" />
       )}
-      {freshness === "stale" && !compact ? "已过期 · 勿当可买价" : FRESH_LABEL[freshness]}
+      {freshness === "stale" && !compact ? "已过期" : FRESH_LABEL[freshness]}
     </span>
   );
 }
 
 export function ProvenanceBadge({ provenance, className }: { provenance?: Provenance; className?: string }) {
   if (!provenance || provenance.kind === "sample") return null;
-  const when = provenance.observedAt ? provenance.observedAt.slice(0, 16).replace("T", " ") : "";
+  const when = provenance.observedAt ? provenance.observedAt.slice(0, 16).replace("T", " ") + "Z" : "";
+  const tip = [provenance.sourceSite, when, provenance.note].filter(Boolean).join(" · ");
   return (
     <span
-      title={provenance.note}
+      title={tip}
       className={cn(
-        "inline-flex items-center rounded-md border border-sky-500/30 bg-sky-500/10 px-1.5 py-0.5 text-[10px] font-semibold text-sky-800 dark:text-sky-200",
+        "inline-flex items-center rounded bg-muted px-1.5 py-0.5 font-mono text-[10px] font-medium text-muted-foreground",
         className,
       )}
     >
-      采集 · {provenance.sourceSite ?? "公开来源"}
-      {when ? ` · ${when}Z` : ""}
+      {provenance.sourceSite ?? "公开源"}
     </span>
   );
 }
@@ -76,34 +98,41 @@ export function DataMark({ sample, provenance, className }: { sample: boolean; p
 
 const LAYER_LABEL: Record<ApiPriceLayer, string> = {
   sample: "示例",
-  official_cash: "厂商现金价",
-  inference_cash: "推理云现金价",
-  openrouter_sync: "OpenRouter 同步价",
+  official_cash: "厂商直出",
+  inference_cash: "推理云",
+  openrouter_sync: "OR 同步",
 };
 
 export function PriceLayerBadge({ layer }: { layer?: ApiPriceLayer }) {
   if (!layer || layer === "sample") return null;
   return (
-    <span className="inline-flex items-center rounded-md border border-violet-500/30 bg-violet-500/10 px-1.5 py-0.5 text-[10px] font-semibold text-violet-800 dark:text-violet-200">
+    <span
+      className={cn(
+        "inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-semibold",
+        layer === "official_cash" && "bg-primary/12 text-primary",
+        layer === "inference_cash" && "bg-sky-500/12 text-sky-700 dark:text-sky-300",
+        layer === "openrouter_sync" && "bg-violet-500/12 text-violet-700 dark:text-violet-300",
+      )}
+    >
       {LAYER_LABEL[layer]}
     </span>
   );
 }
 
 export function formatQuoted(quote: QuotedAmount | null | undefined): string {
-  if (!quote) return "未披露";
-  if (quote.unit === "usd_per_mtok") return `$${quote.amount} / 1M`;
-  if (quote.unit === "cny_per_mtok") return `¥${quote.amount} / 1M`;
-  if (quote.unit === "usd_credit") return `${quote.amount} USD_CREDIT`;
-  return `${quote.amount} CNY_CREDIT`;
+  if (!quote) return "—";
+  if (quote.unit === "usd_per_mtok") return `$${quote.amount}`;
+  if (quote.unit === "cny_per_mtok") return `¥${quote.amount}`;
+  if (quote.unit === "usd_credit") return `${quote.amount} 美元额度`;
+  return `${quote.amount} 人民币额度`;
 }
 
 export function SampleMark({ className }: { className?: string }) {
   return (
     <span
-      title="虚构示例数据，非真实可买价格"
+      title="示例数据，非真实价格"
       className={cn(
-        "inline-flex items-center rounded-md border border-amber-500/30 bg-amber-500/10 px-1.5 py-0.5 font-mono text-[10px] font-semibold tracking-wider text-amber-800 uppercase dark:border-amber-400/30 dark:text-amber-200",
+        "inline-flex items-center rounded border border-primary/25 bg-primary/8 px-1.5 py-0.5 font-mono text-[10px] font-semibold tracking-wider text-primary uppercase",
         className,
       )}
     >
@@ -115,7 +144,7 @@ export function SampleMark({ className }: { className?: string }) {
 export function StockBadge({ stock }: { stock: StockStatus }) {
   if (stock === "in_stock") {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2 py-0.5 text-xs font-medium text-emerald-700 dark:text-emerald-300">
+      <span className="inline-flex items-center gap-1 rounded-full border border-teal-600/25 bg-teal-500/10 px-2 py-0.5 text-[11px] font-medium text-teal-800 dark:text-teal-300">
         <CheckCircle2Icon className="size-3" aria-hidden="true" />
         {STOCK_LABEL[stock]}
       </span>
@@ -123,14 +152,14 @@ export function StockBadge({ stock }: { stock: StockStatus }) {
   }
   if (stock === "out_of_stock") {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full border border-destructive/30 bg-destructive/10 px-2 py-0.5 text-xs font-medium text-destructive">
+      <span className="inline-flex items-center gap-1 rounded-full border border-destructive/30 bg-destructive/10 px-2 py-0.5 text-[11px] font-medium text-destructive">
         <XCircleIcon className="size-3" aria-hidden="true" />
         {STOCK_LABEL[stock]}
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center gap-1 rounded-full border border-border bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
+    <span className="inline-flex items-center gap-1 rounded-full border border-border bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
       {STOCK_LABEL[stock]}
     </span>
   );
@@ -143,10 +172,10 @@ export function WarrantyBadge({ scope, days }: { scope: WarrantyScope; days?: nu
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium whitespace-nowrap",
-        strong && "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
-        weak && "border-amber-500/35 bg-amber-500/12 text-amber-800 dark:text-amber-300",
-        !strong && !weak && "border-border bg-muted text-muted-foreground",
+        "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium whitespace-nowrap",
+        strong && "border-teal-600/30 bg-teal-500/10 text-teal-800 dark:text-teal-300",
+        weak && "border-rose-500/25 bg-rose-500/8 text-rose-700 dark:text-rose-300",
+        !strong && !weak && "border-border bg-muted/80 text-muted-foreground",
       )}
     >
       {strong ? (
@@ -173,7 +202,7 @@ const tierTone: Record<QualityTier, string> = {
 
 export function TierBadge({ tier }: { tier: QualityTier }) {
   return (
-    <span className={cn("inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-semibold whitespace-nowrap", tierTone[tier])}>
+    <span className={cn("inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap", tierTone[tier])}>
       {TIER_LABEL[tier]}
     </span>
   );
@@ -190,7 +219,7 @@ const upstreamTone: Record<UpstreamType, string> = {
 
 export function UpstreamBadge({ upstream }: { upstream: UpstreamType }) {
   return (
-    <span className={cn("inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium whitespace-nowrap", upstreamTone[upstream])}>
+    <span className={cn("inline-flex items-center rounded border px-1.5 py-0.5 text-[11px] font-medium whitespace-nowrap", upstreamTone[upstream])}>
       {UPSTREAM_LABEL[upstream]}
     </span>
   );
@@ -198,14 +227,14 @@ export function UpstreamBadge({ upstream }: { upstream: UpstreamType }) {
 
 export function BarrierPills({ barriers }: { barriers: PayBarrier[] }) {
   if (!barriers.length) {
-    return <span className="text-xs text-muted-foreground">门槛未单列</span>;
+    return <span className="text-xs text-muted-foreground">无特殊门槛</span>;
   }
   return (
-    <div className="flex flex-wrap gap-1.5">
+    <div className="flex flex-wrap gap-1">
       {barriers.map((barrier) => (
         <span
           key={barrier}
-          className="inline-flex items-center rounded-md border border-amber-500/25 bg-amber-500/8 px-2 py-0.5 text-[11px] font-medium text-amber-900 dark:border-amber-400/25 dark:text-amber-200"
+          className="inline-flex items-center rounded border border-border bg-muted/75 px-1.5 py-0.5 text-[11px] font-medium text-foreground/80"
         >
           {BARRIER_LABEL[barrier]}
         </span>
@@ -214,7 +243,7 @@ export function BarrierPills({ barriers }: { barriers: PayBarrier[] }) {
   );
 }
 
-export function DisclosureMeter({ score }: { score: number }) {
+export function DisclosureMeter({ score, missing }: { score: number; missing?: string[] }) {
   const clamped = Math.max(0, Math.min(100, Math.round(score)));
   const barTone =
     clamped >= 80
@@ -228,9 +257,10 @@ export function DisclosureMeter({ score }: { score: number }) {
       : clamped >= 55
         ? "text-amber-800 dark:text-amber-300"
         : "text-destructive";
+  const tip = missing?.length ? `未披露：${missing.join("、")}` : "关键字段完整";
   return (
-    <div className="flex items-center gap-2">
-      <div className="h-1.5 w-16 overflow-hidden rounded-full bg-muted">
+    <div className="flex items-center gap-1.5" title={tip}>
+      <div className="h-1.5 w-14 overflow-hidden rounded-full bg-muted">
         <div className={cn("h-full rounded-full transition-all", barTone)} style={{ width: `${clamped}%` }} />
       </div>
       <span className={cn("num text-xs font-semibold", textTone)}>{clamped}</span>
@@ -255,17 +285,13 @@ export function AvailabilityStat({
           ? "text-amber-800 dark:text-amber-300"
           : "text-destructive";
   return (
-    <div className="space-y-0.5">
-      <p className={cn("num text-sm font-semibold", pctTone)}>{formatPercent(availability)}</p>
-      <p className="flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
-        <span>{sampleSize == null ? "样本量未披露" : `样本 ${sampleSize}`}</span>
-        {lowSample ? (
-          <span className="inline-flex items-center gap-0.5 rounded bg-amber-500/15 px-1 py-0.5 text-[10px] font-medium text-amber-800 dark:text-amber-300">
-            <AlertTriangleIcon className="size-2.5" aria-hidden="true" />
-            不足
-          </span>
-        ) : null}
-      </p>
+    <div className="flex items-baseline gap-1.5">
+      <span className={cn("num text-sm font-semibold", pctTone)}>{availability == null ? "—" : formatPercent(availability)}</span>
+      {sampleSize != null ? (
+        <span className={cn("text-[11px]", lowSample ? "text-amber-700 dark:text-amber-300" : "text-muted-foreground")}>
+          ({sampleSize}{lowSample ? " 偏少" : ""})
+        </span>
+      ) : null}
     </div>
   );
 }
@@ -287,9 +313,9 @@ export function FilterChip({
       aria-pressed={active}
       onClick={onClick}
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-all duration-150 focus-visible:ring-2 focus-visible:ring-ring sm:text-sm",
-        active && tone === "primary" && "border-primary bg-primary text-primary-foreground shadow-xs",
-        active && tone === "danger" && "border-destructive bg-destructive text-white shadow-xs",
+        "inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition-all duration-150 focus-visible:ring-2 focus-visible:ring-ring",
+        active && tone === "primary" && "border-primary bg-primary text-primary-foreground shadow-2xs",
+        active && tone === "danger" && "border-destructive bg-destructive text-white shadow-2xs",
         !active && "border-border/80 bg-card text-muted-foreground hover:border-foreground/25 hover:bg-muted/70 hover:text-foreground",
       )}
     >
@@ -313,17 +339,17 @@ export function SectionNotice({
     <div
       role={tone === "danger" ? "alert" : "status"}
       className={cn(
-        "flex items-start gap-2.5 rounded-xl border px-3.5 py-2.5 text-xs leading-5 sm:text-sm",
+        "flex items-center gap-2 rounded-xl border px-3 py-2 text-xs leading-5",
         tone === "warn" && "border-amber-500/35 bg-amber-500/10 text-amber-950 dark:text-amber-100",
         tone === "danger" && "border-destructive/35 bg-destructive/10 text-destructive",
         tone === "info" && "border-primary/25 bg-primary/8 text-foreground",
         className,
       )}
     >
-      <AlertTriangleIcon className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+      <AlertTriangleIcon className="size-3.5 shrink-0" aria-hidden="true" />
       <div className="min-w-0 flex-1">
-        {title ? <p className="font-semibold">{title}</p> : null}
-        <div className={title ? "mt-0.5 opacity-90" : undefined}>{children}</div>
+        {title ? <span className="mr-1.5 font-semibold">{title}</span> : null}
+        <span className={title ? "opacity-90" : undefined}>{children}</span>
       </div>
     </div>
   );

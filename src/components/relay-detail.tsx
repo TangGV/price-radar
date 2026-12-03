@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeftIcon, CalculatorIcon, ExternalLinkIcon, ScaleIcon } from "lucide-react";
+import { ArrowLeftIcon, ExternalLinkIcon } from "lucide-react";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 
@@ -31,63 +31,63 @@ export function RelayDetail() {
   const info = station.data?.items[0];
   const known = params.relayId ? findRelay(params.relayId) : null;
 
+  const showProfile = Boolean(info && (info.minTopupCny != null || info.refundPolicy || info.bestTier !== "unmonitored"));
+
   return (
     <Shell>
-      <div className="mb-3">
+      <div className="mb-2.5">
         <Link
           href="/api-transit"
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground transition-colors hover:text-primary"
+          className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground transition-colors hover:text-primary"
         >
           <ArrowLeftIcon className="size-3.5" aria-hidden="true" />
-          <span>返回中转 API 榜</span>
+          <span>中转 API</span>
         </Link>
       </div>
 
       <PageIntro
-        eyebrow="中转站点详情"
         title={info?.name ?? known?.name ?? "中转站"}
         aside={
           info?.url ? (
             <a
-              className="inline-flex items-center gap-1.5 rounded-xl border border-border/80 bg-card px-3.5 py-2 text-xs font-semibold text-foreground transition-colors hover:border-primary/40 hover:text-primary"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-border/80 bg-card px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:border-primary/40 hover:text-primary"
               href={info.url}
               target="_blank"
               rel="noreferrer"
             >
-              <span>访问示例原站</span>
+              <span>访问原站</span>
               <ExternalLinkIcon className="size-3.5" aria-hidden="true" />
             </a>
           ) : null
         }
-      >
-        以下展示该示例站收录的全部模型分组与倍率口径。本站不出售额度，不为任何中转站做稳定性担保。
-      </PageIntro>
+      />
 
-      {/* Station Profile Grid */}
-      {info ? (
-        <dl className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="card-surface p-4">
-            <dt className="text-[11px] font-medium text-muted-foreground">网关程序 & 评级</dt>
-            <dd className="mt-1.5 flex items-center gap-2">
+      {showProfile && info ? (
+        <dl className="mb-5 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="card-surface px-3.5 py-3">
+            <dt className="text-[11px] text-muted-foreground">网关 / 评级</dt>
+            <dd className="mt-1 flex items-center gap-2">
               <span className="text-sm font-bold text-foreground">{info.software}</span>
               <TierBadge tier={info.bestTier} />
             </dd>
           </div>
-          <div className="card-surface p-4">
-            <dt className="text-[11px] font-medium text-muted-foreground">站点披露分</dt>
-            <dd className="mt-2">
-              <DisclosureMeter score={info.disclosureScore} />
+          <div className="card-surface px-3.5 py-3">
+            <dt className="text-[11px] text-muted-foreground">披露分</dt>
+            <dd className="mt-1.5">
+              <DisclosureMeter score={info.disclosureScore} missing={info.missingFields} />
             </dd>
           </div>
-          <div className="card-surface p-4">
-            <dt className="text-[11px] font-medium text-muted-foreground">最低充值 & 余额有效期</dt>
+          <div className="card-surface px-3.5 py-3">
+            <dt className="text-[11px] text-muted-foreground">起充 / 有效期</dt>
             <dd className="mt-1 text-sm font-semibold text-foreground">
-              {info.minTopupCny == null ? "未披露" : `¥${info.minTopupCny}`} · {info.balanceExpiry ?? "有效期未披露"}
+              {info.minTopupCny == null ? "—" : `¥${info.minTopupCny}`} · {info.balanceExpiry ?? "未披露"}
             </dd>
           </div>
-          <div className="card-surface p-4">
-            <dt className="text-[11px] font-medium text-muted-foreground">退款政策</dt>
-            <dd className="mt-1 text-xs leading-5 font-medium text-foreground">{info.refundPolicy ?? "未披露"}</dd>
+          <div className="card-surface px-3.5 py-3">
+            <dt className="text-[11px] text-muted-foreground">退款政策</dt>
+            <dd className="mt-1 truncate text-xs font-medium text-foreground" title={info.refundPolicy ?? undefined}>
+              {info.refundPolicy ?? "未披露"}
+            </dd>
           </div>
         </dl>
       ) : null}
@@ -95,108 +95,91 @@ export function RelayDetail() {
       {station.status === "loading" || quotes.status === "loading" ? <LoadingBlock /> : null}
       {quotes.status === "error" ? <ErrorBlock message={quotes.error || "加载失败"} onRetry={quotes.reload} /> : null}
 
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid gap-3 md:grid-cols-2">
         {quotes.data?.items.map((quote) => {
           const isFocused = focus === quote.id;
+          const isCredit = Boolean(quote.quoteKind && quote.quoteKind !== "blended_ratio");
           return (
             <article
               key={quote.id}
               id={quote.id}
               className={cn(
-                "card-surface flex flex-col p-5",
-                isFocused && "border-2 border-primary ring-4 ring-primary/15",
+                "card-surface flex flex-col p-4",
+                isFocused && "border-2 border-primary ring-4 ring-primary/12",
               )}
             >
               <div className="flex items-start justify-between gap-2">
-                <div>
+                <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <h2 className="text-base font-bold text-foreground">{quote.groupName}</h2>
-                    <TierBadge tier={quote.tier} />
-                    <UpstreamBadge upstream={quote.upstream} />
+                    <h2 className="text-sm font-bold text-foreground">{quote.modelName}</h2>
+                    {quote.tier !== "unmonitored" ? <TierBadge tier={quote.tier} /> : null}
+                    {quote.upstream !== "undisclosed" ? <UpstreamBadge upstream={quote.upstream} /> : null}
                   </div>
-                  <p className="mt-1 text-xs text-muted-foreground">{quote.modelName}</p>
+                  <p className="mt-0.5 text-xs text-muted-foreground">{quote.groupName}</p>
                 </div>
                 <DataMark sample={quote.sample} provenance={quote.provenance} />
               </div>
 
-              {quote.quoteKind && quote.quoteKind !== "blended_ratio" ? (
-                <div className="mt-4 rounded-xl border border-amber-500/30 bg-amber-500/8 px-4 py-3">
-                  <p className="text-[11px] font-medium text-amber-900 dark:text-amber-200">
-                    {quote.quoteKind === "channel_usd_per_mtok" ? "最低渠道标价 · 不是综合倍率" : "站内额度 · 不是现金，不能和美元官价比谁更便宜"}
-                  </p>
-                  <p className="num mt-1 text-sm font-bold text-foreground">入 {formatQuoted(quote.inputQuote)}</p>
-                  <p className="num text-sm font-semibold text-foreground">出 {formatQuoted(quote.outputQuote)}</p>
-                  <p className="num text-xs text-muted-foreground">缓存读 {formatQuoted(quote.cacheReadQuote)} / 写 {formatQuoted(quote.cacheWriteQuote)}</p>
+              {isCredit ? (
+                <div className="mt-3 rounded-xl bg-muted/40 px-3.5 py-2.5 dark:bg-muted/25">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <span className="num text-base font-bold text-foreground">
+                      入 {formatQuoted(quote.inputQuote)} / 出 {formatQuoted(quote.outputQuote)}
+                    </span>
+                    <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
+                      {quote.quoteKind === "channel_usd_per_mtok" ? "渠道价 / 1M" : "站内额度"}
+                    </span>
+                  </div>
+                  {(quote.cacheReadQuote || quote.cacheWriteQuote) ? (
+                    <p className="num mt-1 text-xs text-muted-foreground">
+                      缓存 读 {formatQuoted(quote.cacheReadQuote)} / 写 {formatQuoted(quote.cacheWriteQuote)}
+                    </p>
+                  ) : null}
                 </div>
               ) : (
-              <div className="mt-4 flex flex-wrap items-baseline justify-between gap-3 rounded-xl border border-primary/20 bg-primary/[0.04] px-4 py-3">
-                <div>
-                  <p className="text-[11px] font-medium text-muted-foreground">综合倍率</p>
-                  <p className="num mt-0.5 text-3xl font-bold tracking-tight text-primary">
-                    {quote.blendedRatio == null ? (
-                      <span className="text-base text-destructive">无法计算</span>
-                    ) : (
-                      formatRatio(quote.blendedRatio)
-                    )}
-                  </p>
+                <div className="mt-3 flex items-baseline justify-between gap-2 rounded-xl bg-primary/[0.045] px-3.5 py-2.5">
+                  <div>
+                    <span className="num text-2xl font-bold text-primary">
+                      {quote.blendedRatio == null ? (
+                        <span className="text-sm text-destructive">无法计算</span>
+                      ) : (
+                        formatRatio(quote.blendedRatio)
+                      )}
+                    </span>
+                    <span className="ml-1.5 text-[11px] text-muted-foreground">
+                      {quote.ratioBasis === "official_cny" ? "国产口径" : "美元口径"}
+                    </span>
+                  </div>
+                  <span className="num font-mono text-xs text-muted-foreground">
+                    {formatRatio(quote.topupRatio)} × {formatRatio(quote.modelRatio)}
+                  </span>
                 </div>
-                <div className="text-right text-xs">
-                  <p className="num font-mono font-semibold text-foreground">
-                    充值 {formatRatio(quote.topupRatio)} × 模型 {formatRatio(quote.modelRatio)}
-                  </p>
-                  <p className="mt-0.5 text-muted-foreground">
-                    {quote.ratioBasis === "official_cny" ? "国产人民币官价口径" : "官方美元口径"}
-                  </p>
-                </div>
-              </div>
               )}
 
-              <div className="mt-3.5 grid grid-cols-2 gap-2.5">
-                <div className="kpi-tile">
-                  <p className="text-[11px] text-muted-foreground">缓存倍率</p>
-                  <p className="num mt-1 font-mono text-xs font-semibold text-foreground">
-                    {quote.cacheDisclosed
-                      ? `读 ${formatRatio(quote.cacheReadRatio)} / 写 ${formatRatio(quote.cacheWriteRatio)}`
-                      : "未披露"}
-                  </p>
-                </div>
-                <div className="kpi-tile">
-                  <p className="text-[11px] text-muted-foreground">7 日可用率</p>
-                  <div className="mt-0.5">
-                    <AvailabilityStat availability={quote.availability7d} sampleSize={quote.sampleSize7d} />
+              {(!isCredit || quote.availability7d != null) ? (
+                <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <div className="flex items-center gap-3">
+                    {!isCredit ? (
+                      <span className="text-muted-foreground">
+                        缓存{" "}
+                        <strong className="num font-mono text-foreground">
+                          {quote.cacheDisclosed && (quote.cacheReadRatio != null || quote.cacheWriteRatio != null)
+                            ? `${quote.cacheReadRatio != null ? formatRatio(quote.cacheReadRatio) : "—"}/${quote.cacheWriteRatio != null ? formatRatio(quote.cacheWriteRatio) : "—"}`
+                            : "—"}
+                        </strong>
+                      </span>
+                    ) : null}
+                    {quote.availability7d != null ? (
+                      <AvailabilityStat availability={quote.availability7d} sampleSize={quote.sampleSize7d} />
+                    ) : null}
                   </div>
+                  {!isCredit ? <DisclosureMeter score={quote.disclosureScore} missing={quote.missingFields} /> : null}
                 </div>
-              </div>
+              ) : null}
 
-              <div className="mt-3 flex-1">
-                <p className="text-xs leading-5 text-muted-foreground">
-                  {quote.missingFields.length ? (
-                    <span className="text-amber-800 dark:text-amber-300">未披露字段：{quote.missingFields.join("、")}</span>
-                  ) : (
-                    <span className="text-emerald-700 dark:text-emerald-300">关键核验字段齐全</span>
-                  )}
-                </p>
-              </div>
-
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-border/70 pt-3">
+              <div className="mt-3 flex items-center justify-between gap-2 border-t border-border/60 pt-2.5 text-xs">
                 <FreshnessBadge freshness={quote.freshness} compact />
-                <div className="flex flex-wrap items-center gap-2">
-                  <Link
-                    className="inline-flex items-center gap-1 rounded-lg border border-primary/30 bg-primary/8 px-2.5 py-1 text-xs font-semibold text-primary hover:bg-primary hover:text-primary-foreground"
-                    href={`/calculator?relay=${quote.id}`}
-                  >
-                    <CalculatorIcon className="size-3" aria-hidden="true" />
-                    按这组估算
-                  </Link>
-                  <Link
-                    className="inline-flex items-center gap-1 rounded-lg border border-border/80 bg-card px-2.5 py-1 text-xs font-semibold text-foreground hover:border-primary/40 hover:text-primary"
-                    href={`/pk?ids=relay-quote:${quote.id}`}
-                  >
-                    <ScaleIcon className="size-3" aria-hidden="true" />
-                    PK
-                  </Link>
-                  <ReportDialog targetType="relay_quote" targetId={quote.id} title={`${quote.stationName} ${quote.groupName}`} />
-                </div>
+                <ReportDialog targetType="relay_quote" targetId={quote.id} title={`${quote.stationName} ${quote.modelName}`} />
               </div>
             </article>
           );
