@@ -3,6 +3,7 @@
 import { ArrowRightIcon, GlobeIcon, ShieldAlertIcon, TrendingDownIcon } from "lucide-react";
 import Link from "next/link";
 
+import { BrandBadge, BrandIcon, resolveBrandKey } from "@/components/brand-icons";
 import { BarrierPills, FilterChip, FreshnessBadge, SampleMark, SectionNotice } from "@/components/marks";
 import { Money, useNow } from "@/components/money";
 import { PageIntro, Shell } from "@/components/page-intro";
@@ -53,6 +54,7 @@ export function OfficialPricesView() {
               active={product === item}
               onClick={() => set({ product: product === item ? null : item })}
             >
+              <BrandIcon brand={resolveBrandKey({ family: item })} className="size-3" />
               {FAMILY_LABEL[item]}
             </FilterChip>
           ))}
@@ -72,8 +74,8 @@ export function OfficialPricesView() {
         </SectionNotice>
       ) : null}
 
-      {state.status === "loading" ? <LoadingBlock /> : null}
-      {state.status === "error" ? <ErrorBlock message={state.error || "加载失败"} onRetry={state.reload} /> : null}
+      {state.status === "loading" && !state.data ? <LoadingBlock /> : null}
+      {state.status === "error" && !state.data ? <ErrorBlock message={state.error || "加载失败"} onRetry={state.reload} /> : null}
       {state.status === "ready" && state.data?.items.length === 0 ? (
         <EmptyBlock
           title={meta.data?.modules.officialPrices.mode === "empty" ? "暂无官方地区标价" : "无匹配套餐"}
@@ -93,18 +95,21 @@ export function OfficialPricesView() {
           return (
             <article key={plan.id} className="card-interactive flex flex-col p-4 sm:p-5">
               <div className="flex items-start justify-between gap-2">
-                <div>
-                  <div className="flex items-center gap-1.5">
-                    <span className="rounded bg-sky-500/12 px-1.5 py-0.5 text-[11px] font-semibold text-sky-700 dark:text-sky-300">
-                      {plan.vendor}
-                    </span>
-                    <span className="text-xs text-muted-foreground">{plan.cycle === "monthly" ? "按月" : "按年"}</span>
+                <div className="flex items-start gap-2.5">
+                  <BrandBadge brand={resolveBrandKey({ family: plan.product, name: plan.name, vendor: plan.vendor })} size="md" className="mt-0.5" />
+                  <div>
+                    <div className="flex items-center gap-1.5">
+                      <span className="rounded bg-sky-500/12 px-1.5 py-0.5 text-[11px] font-semibold text-sky-700 dark:text-sky-300">
+                        {plan.vendor}
+                      </span>
+                      <span className="text-xs text-muted-foreground">{plan.cycle === "monthly" ? "按月" : "按年"}</span>
+                    </div>
+                    <h2 className="mt-1 text-lg font-bold tracking-tight text-foreground">
+                      <Link href={`/official-prices/${plan.id}`} className="transition-colors hover:text-primary">
+                        {plan.name}
+                      </Link>
+                    </h2>
                   </div>
-                  <h2 className="mt-1.5 text-lg font-bold tracking-tight text-foreground">
-                    <Link href={`/official-prices/${plan.id}`} className="transition-colors hover:text-primary">
-                      {plan.name}
-                    </Link>
-                  </h2>
                 </div>
                 {plan.sample ? <SampleMark /> : null}
               </div>

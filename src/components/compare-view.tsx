@@ -55,9 +55,13 @@ export function CompareView() {
         </label>
       </div>
 
-      {state.status === "loading" ? <LoadingBlock /> : null}
-      {state.status === "error" ? <ErrorBlock message={state.error || "加载失败"} onRetry={state.reload} /> : null}
-      {state.data ? <CompareBoardView board={state.data} /> : null}
+      {state.status === "loading" && !state.data ? <LoadingBlock /> : null}
+      {state.status === "error" && !state.data ? <ErrorBlock message={state.error || "加载失败"} onRetry={state.reload} /> : null}
+      {state.data ? (
+        <div className={cn("transition-opacity duration-150", state.isFetching && "opacity-75")}>
+          <CompareBoardView board={state.data} />
+        </div>
+      ) : null}
     </Shell>
   );
 }

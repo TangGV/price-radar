@@ -4,6 +4,7 @@ import { ArrowRightIcon, LayersIcon, SearchIcon, ServerIcon } from "lucide-react
 import Link from "next/link";
 import { useState } from "react";
 
+import { BrandBadge, BrandIcon, resolveBrandKey } from "@/components/brand-icons";
 import {
   AvailabilityStat,
   DataMark,
@@ -55,7 +56,9 @@ export function RelaysView() {
   const page = Math.max(1, Number(sp.get("page") ?? "1") || 1);
   const view = sp.get("view") === "stations" ? "stations" : "quotes";
   const meta = useApi<MetaPayload>("/api/v1/meta");
+  const metaReady = Boolean(meta.data);
   const relaysCollected = meta.data?.modules.relays.mode === "collected";
+  const relaysMock = metaReady && !relaysCollected;
   const includeStale = sp.has("includeStale") ? sp.get("includeStale") === "1" : Boolean(relaysCollected);
 
   const params = new URLSearchParams({ pageSize: "50", sort, page: String(page) });
@@ -65,11 +68,11 @@ export function RelaysView() {
   if (includeStale) params.set("includeStale", "1");
   if (view === "stations") params.set("view", "stations");
 
-  const quotes = useApi<Page<RelayQuote>>(view === "quotes" ? `/api/v1/relays?${params}` : null);
-  const stations = useApi<Page<RelayStationSummary>>(view === "stations" ? `/api/v1/relays?${params}` : null);
+  const quotes = useApi<Page<RelayQuote>>(metaReady && view === "quotes" ? `/api/v1/relays?${params}` : null);
+  const stations = useApi<Page<RelayStationSummary>>(metaReady && view === "stations" ? `/api/v1/relays?${params}` : null);
   const officialAnchor = fx?.rate ?? 7.15;
 
-  const visibleKinds = relaysCollected ? ALL_KINDS.filter((k) => k.id !== "blended_ratio") : ALL_KINDS;
+  const visibleKinds = relaysMock ? ALL_KINDS : ALL_KINDS.filter((k) => k.id !== "blended_ratio");
   const rows = quotes.data?.items ?? [];
   const hasBlended = rows.some((q) => !q.quoteKind || q.quoteKind === "blended_ratio");
   const hasUpstream = hasBlended && rows.some((q) => q.upstream !== "undisclosed" || (q.tier !== "unmonitored" && q.tier !== "stale"));
@@ -84,16 +87,16 @@ export function RelaysView() {
             <span className="num text-xs text-muted-foreground">
               共 <strong className="text-foreground">{quotes.data.total}</strong> 条
             </span>
-          ) : !relaysCollected ? (
+          ) : relaysMock ? (
             <span className="num text-xs text-muted-foreground">
               官价基准 <strong className="font-mono text-primary">≈ {officialAnchor}x</strong>
             </span>
           ) : null
         }
       >
-        {relaysCollected
-          ? "第三方渠道价与站内额度单价，额度非现金，仅同口径对比。"
-          : `综合倍率 = 充值 × 模型，低于 ${officialAnchor}x 低于官价。`}
+        {relaysMock
+          ? `综合倍率 = 充值 × 模型，低于 ${officialAnchor}x 低于官价。`
+          : "第三方渠道价与站内额度单价，额度非现金，仅同口径对比。"}
       </PageIntro>
 
       {/* Compact Filter Bar */}
@@ -149,7 +152,7 @@ export function RelaysView() {
             <span>含过期</span>
           </label>
 
-          {!relaysCollected ? (
+          {relaysMock ? (
             <select
               className="h-8 rounded-lg border border-border bg-background px-2 text-xs font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               value={sort}
@@ -178,6 +181,9 @@ export function RelaysView() {
               active={family === item}
               onClick={() => set({ family: family === item ? null : item }, true)}
             >
+              {item !== "other" && item !== "domestic" ? (
+                <BrandIcon brand={resolveBrandKey({ family: item })} className="size-3" />
+              ) : null}
               {MODEL_FAMILY_LABEL[item]}
             </FilterChip>
           ))}
@@ -190,14 +196,14 @@ export function RelaysView() {
         </SectionNotice>
       ) : null}
 
-      {view === "quotes" && quotes.status === "loading" ? <LoadingBlock /> : null}
-      {view === "quotes" && quotes.status === "error" ? <ErrorBlock message={quotes.error || "加载失败"} onRetry={quotes.reload} /> : null}
+      {view === "quotes" && quotes.status === "loading" && !quotes.data ? <LoadingBlock /> : null}
+      {view === "quotes" && quotes.status === "error" && !quotes.data ? <ErrorBlock message={quotes.error || "加载失败"} onRetry={quotes.reload} /> : null}
       {view === "quotes" && quotes.status === "ready" && rows.length === 0 ? (
         <EmptyBlock title="无匹配报价" body="尝试放宽筛选或开启含过期。" />
       ) : null}
 
       {view === "quotes" && rows.length > 0 ? (
-        <div className="card-surface overflow-x-auto">
+        <div className={cn("card-surface overflow-x-auto transition-opacity duration-150", quotes.isFetching && "opacity-70")}>
           <table className="w-full min-w-[680px] text-left text-sm">
             <caption className="sr-only">中转分组报价</caption>
             <thead className="border-b border-border/80 bg-muted/45 text-xs font-semibold text-muted-foreground">
@@ -226,29 +232,34 @@ export function RelaysView() {
                   <tr
                     key={quote.id}
                     className={cn(
-                      "align-middle transition-colors hover:bg-muted/30",
+                      "ue-row align-middle",
                       quote.tier === "preferred" && "bg-primary/[0.025]",
                       isStale && "opacity-70",
                     )}
                   >
                     <td className="px-4 py-3">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <Link
-                          href={`/api-transit/${quote.relayId}?quote=${quote.id}`}
-                          className="font-bold text-foreground transition-colors hover:text-primary hover:underline"
-                        >
-                          {quote.modelName}
-                        </Link>
-                        <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] font-semibold text-muted-foreground">
-                          {MODEL_FAMILY_LABEL[quote.modelFamily]}
-                        </span>
-                      </div>
-                      <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
-                        <Link href={`/api-transit/${quote.relayId}`} className="font-medium text-foreground/80 hover:text-primary">
-                          {quote.stationName}
-                        </Link>
-                        {!isCredit ? <span>· {quote.groupName}</span> : null}
-                        <DataMark sample={quote.sample} provenance={quote.provenance} />
+                      <div className="flex items-center gap-2.5">
+                        <BrandBadge brand={resolveBrandKey({ family: quote.modelFamily, name: quote.modelName })} size="sm" />
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <Link
+                              href={`/api-transit/${quote.relayId}?quote=${quote.id}`}
+                              className="font-bold text-foreground transition-colors hover:text-primary hover:underline"
+                            >
+                              {quote.modelName}
+                            </Link>
+                            <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] font-semibold text-muted-foreground">
+                              {MODEL_FAMILY_LABEL[quote.modelFamily]}
+                            </span>
+                          </div>
+                          <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+                            <Link href={`/api-transit/${quote.relayId}`} className="font-medium text-foreground/80 hover:text-primary">
+                              {quote.stationName}
+                            </Link>
+                            {!isCredit ? <span>· {quote.groupName}</span> : null}
+                            <DataMark sample={quote.sample} provenance={quote.provenance} />
+                          </div>
+                        </div>
                       </div>
                     </td>
 

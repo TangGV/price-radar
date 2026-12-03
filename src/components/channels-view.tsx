@@ -11,6 +11,7 @@ import {
 import Link from "next/link";
 import { useState } from "react";
 
+import { BrandBadge, BrandIcon, resolveBrandKey } from "@/components/brand-icons";
 import { DataMark, FilterChip, FreshnessBadge, SectionNotice } from "@/components/marks";
 import { Money, useNow } from "@/components/money";
 import { PageIntro, Shell } from "@/components/page-intro";
@@ -96,6 +97,7 @@ export function ChannelsView() {
                 active={platform === item}
                 onClick={() => set({ platform: platform === item ? null : item })}
               >
+                <BrandIcon brand={resolveBrandKey({ family: item })} className="size-3" />
                 {FAMILY_LABEL[item]}
               </FilterChip>
             ))}
@@ -124,14 +126,14 @@ export function ChannelsView() {
         ) : null}
       </form>
 
-      {state.status === "loading" ? <LoadingBlock /> : null}
-      {state.status === "error" ? <ErrorBlock message={state.error || "加载失败"} onRetry={state.reload} /> : null}
+      {state.status === "loading" && !state.data ? <LoadingBlock /> : null}
+      {state.status === "error" && !state.data ? <ErrorBlock message={state.error || "加载失败"} onRetry={state.reload} /> : null}
       {state.status === "ready" && state.data?.items.length === 0 ? (
         <EmptyBlock title="暂无匹配商品" body="尝试切换平台筛选或开启自建站。" />
       ) : null}
 
-      {state.status === "ready" && state.data ? (
-        <div className="grid gap-3 md:grid-cols-2">
+      {state.data && state.data.items.length > 0 ? (
+        <div className={cn("grid gap-3 transition-opacity duration-150 md:grid-cols-2", state.isFetching && "opacity-70")}>
           {state.data.items.map((group) => {
             const warrantyGap =
               group.lowest && group.warrantyLowest && group.warrantyLowest.priceCny > group.lowest.priceCny
@@ -141,28 +143,31 @@ export function ChannelsView() {
               <article key={group.id} className="card-interactive flex flex-col p-4">
                 {/* Title Row */}
                 <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="rounded bg-primary/10 px-1.5 py-0.5 text-[11px] font-semibold text-primary">
-                        {FAMILY_LABEL[group.platform]}
-                      </span>
-                      <DataMark sample={group.sample} provenance={group.provenance} />
+                  <div className="flex min-w-0 flex-1 items-start gap-2.5">
+                    <BrandBadge brand={resolveBrandKey({ family: group.platform, name: group.name })} size="md" className="mt-0.5" />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="rounded bg-primary/10 px-1.5 py-0.5 text-[11px] font-semibold text-primary">
+                          {FAMILY_LABEL[group.platform]}
+                        </span>
+                        <DataMark sample={group.sample} provenance={group.provenance} />
+                      </div>
+                      <h2 className="mt-1 truncate text-base font-bold tracking-tight text-foreground">
+                        <Link href={`/channels/${group.id}`} className="transition-colors hover:text-primary">
+                          {group.name}
+                        </Link>
+                      </h2>
+                      <p className="mt-0.5 line-clamp-1 text-xs text-muted-foreground" title={group.subtitle}>
+                        {group.subtitle}
+                      </p>
                     </div>
-                    <h2 className="mt-1.5 truncate text-base font-bold tracking-tight text-foreground">
-                      <Link href={`/channels/${group.id}`} className="transition-colors hover:text-primary">
-                        {group.name}
-                      </Link>
-                    </h2>
-                    <p className="mt-0.5 line-clamp-1 text-xs text-muted-foreground" title={group.subtitle}>
-                      {group.subtitle}
-                    </p>
                   </div>
                   <Link
                     href={`/channels/${group.id}`}
-                    className="group inline-flex shrink-0 items-center gap-1 rounded-lg border border-border/80 bg-muted/40 px-2.5 py-1 text-xs font-semibold text-foreground transition-colors hover:border-primary/40 hover:bg-primary/8 hover:text-primary"
+                    className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-border/80 bg-muted/40 px-2.5 py-1 text-xs font-semibold text-foreground transition-colors hover:border-primary/40 hover:bg-primary/8 hover:text-primary"
                   >
                     <span>{group.listingCount} 条</span>
-                    <ArrowRightIcon className="size-3 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+                    <ArrowRightIcon className="size-3" aria-hidden="true" />
                   </Link>
                 </div>
 

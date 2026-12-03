@@ -1,8 +1,10 @@
 "use client";
 
-import { AlertTriangleIcon, ChevronDownIcon, CpuIcon, LayersIcon, SearchIcon } from "lucide-react";
+import { AlertTriangleIcon, CheckIcon, ChevronDownIcon, CopyIcon, CpuIcon, LayersIcon, SearchIcon } from "lucide-react";
 import { useState } from "react";
+import { toast } from "sonner";
 
+import { BrandBadge, BrandIcon, resolveBrandKey } from "@/components/brand-icons";
 import { DataMark, FilterChip, FreshnessBadge, InfoTip, PriceLayerBadge } from "@/components/marks";
 import { Money, useNow } from "@/components/money";
 import { PageIntro, Shell } from "@/components/page-intro";
@@ -15,6 +17,7 @@ import { useApi } from "@/components/use-api";
 import { useQueryPatch } from "@/components/use-query";
 import { MODEL_FAMILY_LABEL, formatWhen } from "@/lib/labels";
 import type { CodingPlan, MetaPayload, ModelFamily, OfficialModel, Page, TokenRate } from "@/lib/types";
+import { cn } from "@/lib/utils";
 
 const FAMILIES: ModelFamily[] = ["claude", "gpt", "gemini", "grok", "domestic", "other"];
 
@@ -22,15 +25,27 @@ export function OfficialApiView() {
   const { sp, set } = useQueryPatch();
   const now = useNow();
   const meta = useApi<MetaPayload>("/api/v1/meta");
-  const showPlansTab = meta.data?.modules.codingPlans.mode !== "empty";
+  const showPlansTab = Boolean(meta.data && meta.data.modules.codingPlans.mode !== "empty");
   const tab = showPlansTab && sp.get("tab") === "plans" ? "plans" : "models";
   const family = sp.get("family") ?? "";
   const queryQ = sp.get("q") ?? "";
   const [prevQuery, setPrevQuery] = useState(queryQ);
   const [draft, setDraft] = useState(queryQ);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
   if (prevQuery !== queryQ) {
     setPrevQuery(queryQ);
     setDraft(queryQ);
+  }
+
+  async function copyModel(id: string, name: string) {
+    try {
+      await navigator.clipboard.writeText(name);
+      setCopiedId(id);
+      toast.success(`已复制 ${name}`);
+      window.setTimeout(() => setCopiedId((cur) => (cur === id ? null : cur)), 1500);
+    } catch {
+      toast.error("复制失败");
+    }
   }
 
   const page = Math.max(1, Number(sp.get("page") ?? "1") || 1);
@@ -105,20 +120,23 @@ export function OfficialApiView() {
                   active={family === item}
                   onClick={() => set({ family: family === item ? null : item }, true)}
                 >
+                  {item !== "other" && item !== "domestic" ? (
+                    <BrandIcon brand={resolveBrandKey({ family: item })} className="size-3" />
+                  ) : null}
                   {MODEL_FAMILY_LABEL[item]}
                 </FilterChip>
               ))}
             </div>
           </form>
 
-          {models.status === "loading" ? <LoadingBlock /> : null}
-          {models.status === "error" ? <ErrorBlock message={models.error || "加载失败"} onRetry={models.reload} /> : null}
+          {models.status === "loading" && !models.data ? <LoadingBlock /> : null}
+          {models.status === "error" && !models.data ? <ErrorBlock message={models.error || "加载失败"} onRetry={models.reload} /> : null}
           {models.status === "ready" && models.data?.items.length === 0 ? (
             <EmptyBlock title="无匹配模型" body="尝试清空搜索词或切换模型族筛选。" />
           ) : null}
 
           {models.data && models.data.items.length > 0 ? (
-            <div className="card-surface overflow-x-auto">
+            <div className={cn("card-surface overflow-x-auto transition-opacity duration-150", models.isFetching && "opacity-70")}>
               <table className="w-full min-w-[640px] text-left text-sm">
                 <caption className="sr-only">官方 API 模型单价（每百万 Token）</caption>
                 <thead className="border-b border-border/80 bg-muted/45 text-xs font-semibold text-muted-foreground">
@@ -132,16 +150,34 @@ export function OfficialApiView() {
                 </thead>
                 <tbody className="divide-y divide-border/65">
                   {models.data.items.map((model) => (
-                    <tr key={model.id} id={model.id} className="transition-colors hover:bg-muted/30">
+                    <tr key={model.id} id={model.id} className="ue-row group">
                       <td className="px-4 py-3">
-                        <div className="flex items-center gap-1.5">
-                          <span className="font-semibold text-foreground">{model.model}</span>
-                          {model.notes ? <InfoTip text={model.notes} label="备注" /> : null}
-                        </div>
-                        <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
-                          <span>{model.vendor}</span>
-                          <PriceLayerBadge layer={model.priceLayer} />
-                          <DataMark sample={model.sample} provenance={model.provenance} />
+                        <div className="flex items-center gap-2.5">
+                          <BrandBadge brand={resolveBrandKey({ family: model.family, name: model.model, vendor: model.vendor })} size="sm" />
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-1.5">
+                              <span className="font-semibold text-foreground">{model.model}</span>
+                              <button
+                                type="button"
+                                onClick={() => copyModel(model.id, model.model)}
+                                aria-label={`复制 ${model.model}`}
+                                title="复制模型名"
+                                className="inline-flex size-5 items-center justify-center rounded text-muted-foreground/60 opacity-0 transition-opacity duration-150 hover:bg-muted hover:text-foreground focus-visible:opacity-100 group-hover:opacity-100"
+                              >
+                                {copiedId === model.id ? (
+                                  <CheckIcon className="size-3 text-teal-600 dark:text-teal-400" aria-hidden="true" />
+                                ) : (
+                                  <CopyIcon className="size-3" aria-hidden="true" />
+                                )}
+                              </button>
+                              {model.notes ? <InfoTip text={model.notes} label="备注" /> : null}
+                            </div>
+                            <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
+                              <span>{model.vendor}</span>
+                              <PriceLayerBadge layer={model.priceLayer} />
+                              <DataMark sample={model.sample} provenance={model.provenance} />
+                            </div>
+                          </div>
                         </div>
                       </td>
                       <td className="px-4 py-3 text-right whitespace-nowrap">
