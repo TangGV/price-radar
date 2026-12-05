@@ -3,7 +3,7 @@ import { connection } from "next/server";
 
 import { loadCatalogIndex } from "@/lib/catalog-index";
 import { guides } from "@/content/guides";
-import { absoluteUrl } from "@/lib/seo";
+import { absoluteUrl, sitemapLastModified } from "@/lib/seo";
 
 /** Generated per request so a collect run is reflected without a rebuild. */
 
@@ -24,9 +24,17 @@ const MAIN_PATHS = [
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   await connection();
   const index = await loadCatalogIndex({ generatedAt: "2026-11-30T00:00:00.000Z", channelGroups: [], relays: [], officialPlans: [] });
-  const guidesPaths = guides.map((guide) => ({ path: `/guides/${guide.slug}`, priority: 0.6 }));
+  const guidesPaths = guides.map((guide) => ({
+    path: `/guides/${guide.slug}`,
+    priority: 0.6,
+    lastModified: guide.updated,
+  }));
+  const mainPaths = MAIN_PATHS.map((entry) => {
+    const lastModified = sitemapLastModified(entry.path, index.generatedAt);
+    return { ...entry, ...(lastModified ? { lastModified } : {}) };
+  });
   const entries: Array<{ path: string; priority: number; lastModified?: string }> = [
-    ...MAIN_PATHS,
+    ...mainPaths,
     ...index.channelGroups
       .filter((group) => !group.sample)
       .map((group) => ({ path: `/channels/${group.id}`, priority: 0.6, lastModified: index.generatedAt })),
@@ -38,7 +46,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   ];
   return entries.map((entry) => ({
     url: absoluteUrl(entry.path),
-    lastModified: entry.lastModified ?? "2026-11-30",
+    ...(entry.lastModified ? { lastModified: entry.lastModified } : {}),
     changeFrequency: "daily",
     priority: entry.priority,
   }));

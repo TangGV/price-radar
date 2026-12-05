@@ -20,6 +20,7 @@ import type { HomeOverview } from "@/app/api/v1/home/route";
 import { BrandBadge, BrandIcon, resolveBrandKey, type BrandKey } from "@/components/brand-icons";
 import { CompareBoardView } from "@/components/compare-board";
 import { FreshnessBadge, WarrantyBadge } from "@/components/marks";
+import { HomeSeoHeading } from "@/components/home-seo-heading";
 import { Money } from "@/components/money";
 import { Shell } from "@/components/page-intro";
 import { useCurrency } from "@/components/providers";
@@ -105,6 +106,7 @@ export function HomeView() {
 
   return (
     <Shell>
+      <HomeSeoHeading />
       {/* Top Product Switcher with Official Brand Icons */}
       <div className="mb-5 flex min-h-11 flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div

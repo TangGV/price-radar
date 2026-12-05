@@ -5,6 +5,25 @@ import { brand } from "@/lib/brand";
 /** Production origin for 比价雷达. Override with NEXT_PUBLIC_SITE_URL when needed. */
 export const PRODUCTION_SITE_ORIGIN = "https://aiprice.aigcfast.com";
 
+export const HOME_META_DESCRIPTION =
+  "对照 ChatGPT Plus、Claude Pro、Gemini Pro、Grok Plus 等 AI 订阅的卡网库存、官方 API 现金价与中转报价，区分缺货、过期和质保。本站不卖货、不收款。";
+
+const DATA_BACKED_SITEMAP_PATHS = new Set([
+  "/",
+  "/channels",
+  "/official-prices",
+  "/official-api",
+  "/api-transit",
+  "/compare",
+  "/calculator",
+  "/pk",
+]);
+
+/** Use a real catalog refresh time only for routes whose visible data changes with collection. */
+export function sitemapLastModified(path: string, generatedAt: string): string | undefined {
+  return DATA_BACKED_SITEMAP_PATHS.has(path) ? generatedAt : undefined;
+}
+
 function usableOrigin(raw: string | undefined): URL | null {
   if (!raw) return null;
   try {

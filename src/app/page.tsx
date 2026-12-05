@@ -4,11 +4,11 @@ import { HomeView } from "@/components/home-view";
 import { JsonLd } from "@/components/json-ld";
 import { LoadingBlock } from "@/components/states";
 import { breadcrumbJsonLd, datasetJsonLd, jsonLdGraph, organizationJsonLd, webAppJsonLd, websiteJsonLd } from "@/lib/jsonld";
-import { pageMetadata } from "@/lib/seo";
+import { HOME_META_DESCRIPTION, pageMetadata } from "@/lib/seo";
 
 export const metadata = pageMetadata({
   title: "比价雷达 · AI 订阅、卡网与 API 价格对照",
-  description: "对照卡网库存、公开 API 现金价与中转报价，过滤缺货与过期低价。",
+  description: HOME_META_DESCRIPTION,
   path: "/",
   absoluteTitle: true,
 });
